@@ -328,10 +328,10 @@ Object.assign(byName('Hybrid Haus'), { contact: 'Sam Nguyen', phone: '0411 222 3
 const TEAMS = { design: 'Website', seo: 'SEO', ads: 'Ads', social: 'Socials', am: 'Account' };
 const JOB = { director: 'Administrator', pm: 'Project Manager', am: 'Client Manager', design: 'Website Admin', seo: 'SEO Specialist', ads: 'Ads Specialist', social: 'Content Specialist' };
 const TEAM = [
-  { id: 1, name: 'Martey Quaye', email: 'martey@ouragency.com.au', role: 'admin', team: 'director', alerts: true },
+  { id: 1, name: 'Martey Quaye', email: 'martey@ouragency.com.au', role: 'admin', team: 'director', alerts: true, clientAccess: true },
   { id: 2, name: 'Bong Morales', email: 'bong@ouragency.com.au', role: 'admin', team: 'pm', alerts: true },
-  { id: 3, name: 'Dean Bosilkovski', email: 'dean@ouragency.com.au', role: 'staff', team: 'am', alerts: true },
-  { id: 4, name: 'Arnold Avancena', email: 'arnold@ouragency.com.au', role: 'admin', team: 'design', alerts: true },
+  { id: 3, name: 'Dean Bosilkovski', email: 'dean@ouragency.com.au', role: 'staff', team: 'am', alerts: true, clientAccess: true },
+  { id: 4, name: 'Arnold Avancena', email: 'arnold@ouragency.com.au', role: 'admin', team: 'design', alerts: true, clientAccess: true },
   { id: 5, name: 'Mina Palencia', email: 'mina@ouragency.com.au', role: 'staff', team: 'seo', alerts: true },
   { id: 6, name: 'Pierre San Jose', email: 'pierre@ouragency.com.au', role: 'staff', team: 'ads', alerts: true },
   { id: 7, name: 'Rey Beltran', email: 'rey@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
@@ -339,6 +339,10 @@ const TEAM = [
 ];
 // The administrator and project manager oversee every client.
 const seesAll = u => u.team === 'director' || u.team === 'pm';
+// Client details (contacts, fees, contract, calls, account notes) are only for these people.
+const CLIENT_ACCESS = TEAM.filter(u => u.clientAccess);
+const clientOK = () => !!member(viewer || 1).clientAccess;
+const ACCESS_NAMES = CLIENT_ACCESS.map(u => u.name.split(' ')[0]).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const AV_COLORS = ['#321f4f', '#d81e78', '#7c3aed', '#0f766e', '#ea580c', '#2563eb', '#b45309', '#be185d'];
 const member = id => TEAM.find(u => u.id === id);
 const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -470,7 +474,7 @@ function issuesFor(s) {
   if (lc >= 60) add('warning', 'am', 'contact', `No contact for ${lc} days`, 'Book a check-in call before they wonder what they are paying for.', daysAgo(lc - 60));
   if (rn <= 30) add('warning', 'am', 'renewal', `Contract renews in ${rn} days`, `${money(monthly(s))} a month across ${s.services.length} service${s.services.length > 1 ? 's' : ''}. Book a review meeting.`);
   if (!s.account.reportSent) add('warning', 'am', 'report', 'Monthly report not sent', 'Reports are due by the 5th.', daysAgo(Math.max(0, DOM - 5)));
-  return out;
+  return clientOK() ? out : out.filter(i => i.team !== 'am');
 }
 const allIssues = () => sites.flatMap(issuesFor).sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.since - b.since);
 const health = s => { if (!s.active) return 'gray'; const is = issuesFor(s); return is.some(i => i.sev === 'critical') ? 'red' : is.some(i => i.sev === 'warning') ? 'amber' : 'green'; };
@@ -506,7 +510,7 @@ function attentionCard() {
   const who = viewer && !seesAll(member(viewer)) ? `Assigned to ${esc(member(viewer).name)}. ` : 'Every team. ';
   return `<div class="card attn">
     <div class="card-head"><div><h2>Needs attention</h2><p>${who}<span class="c-down">■</span> ${n('critical')} urgent &nbsp;<span class="c-warn">■</span> ${n('warning')} this week &nbsp;<span style="color:#94a3b8">■</span> ${n('info')} when you can</p></div>
-      <div class="chips">${chip('', 'All')}${Object.entries(TEAMS).map(([k, l]) => chip(k, l)).join('')}</div></div>
+      <div class="chips">${chip('', 'All')}${Object.entries(TEAMS).filter(([k]) => k !== 'am' || clientOK()).map(([k, l]) => chip(k, l)).join('')}</div></div>
     ${shown.map(i => issueRow(i)).join('') || `<div class="empty-ok">✓ Nothing needs attention${attnTeam ? ' for ' + TEAMS[attnTeam] : ''}.</div>`}
     ${list.length > 5 ? `<div class="attn-foot"><span class="sub">Showing ${shown.length} of ${list.length}, most urgent first</span><button class="linkbtn" onclick="attnAll=!attnAll;render()">${attnAll ? 'Show fewer' : `Show all ${list.length}`}</button></div>` : ''}
   </div>`;
@@ -578,14 +582,14 @@ function viewDashboard(params) {
   ${attentionCard()}
   ${sitesList(params, 'dashboard', my ? 'My clients' : 'All client websites', my ? `Clients where ${esc(member(viewer).name)} is on the team. Problems first.` : 'Problems first. Click a row to open the client.')}
   <details class="overview" id="overview" ${overviewOpen ? 'open' : ''} ontoggle="overviewOpen = this.open">
-    <summary>Overview <span class="sub">fees, numbers, status board and slowest sites</span></summary>
+    <summary>Overview <span class="sub">${clientOK() ? 'fees, ' : ''}numbers, status board and slowest sites</span></summary>
     <div class="ov">
-  <div class="grid stats">
+  ${!clientOK() ? '' : `<div class="grid stats">
     ${stat('Monthly fees', '$', money(rev), `${sites.length} clients · average ${money(rev / sites.length)}`, 'c-muted', '#dashboard')}
     ${stat('Fees at risk', '⚑', money(risky.reduce((a, s) => a + monthly(s), 0)), `${risky.length} clients with urgent issues, no contact in 60 days or renewing soon`, risky.length ? 'c-down' : 'c-up', '#dashboard?health=red')}
     ${stat('Renewing in 30 days', '↻', renew.length, renew.map(s => esc(s.name)).join(', ') || 'None', renew.length ? 'c-warn' : 'c-up', '#dashboard')}
     ${stat('Urgent items', '⚠', urgent, 'Across every team', urgent ? 'c-down' : 'c-up', '#dashboard')}
-  </div>
+  </div>`}
   <div class="grid stats">
     ${stat('Total sites', '◍', total, `${total - paused - nows} monitored · ${paused} paused · ${nows} no website`)}
     ${stat('Up', '✓', count('up'), 'Responding normally', 'c-up', '#sites?status=up')}
@@ -606,7 +610,7 @@ function viewDashboard(params) {
       <a class="svc-bar" href="#dashboard?svc=${k}" onclick="overviewOpen=false">
         <div class="top"><span class="svc svc-${k}"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label}</span><span class="n">${n}</span></div>
         <div class="track"><div class="fill" style="width:${Math.round(n / sites.length * 100)}%;background:${SERVICES[k].color}"></div></div>
-        <div class="sub" style="margin-top:6px">${Math.round(n / sites.length * 100)}% of clients · ${money(uses(k).reduce((a, s) => a + s.fees[k], 0))}/month</div></a>`; }).join('')}</div></div>
+        <div class="sub" style="margin-top:6px">${Math.round(n / sites.length * 100)}% of clients${clientOK() ? ` · ${money(uses(k).reduce((a, s) => a + s.fees[k], 0))}/month` : ''}</div></a>`; }).join('')}</div></div>
   </div>
   <div class="card">
     <div class="card-head"><div><h2>Slowest sites</h2><p>Average response time of successful checks over the last 7 days. A starting point for speed work.</p></div></div>
@@ -624,7 +628,7 @@ let overviewOpen = false;
 function viewSites(params) {
   return `
   <div class="crumbs">Sites › List</div>
-  <div class="page-head"><h1>Sites</h1><div class="actions"><button class="btn" onclick="toast('Add site','Admins get a form here: name, URL, monitoring, SEO status, contact and notes.')">Add site</button></div></div>
+  <div class="page-head"><h1>Sites</h1><div class="actions"><button class="btn" onclick="toast('Add site','Admins get a form here: name, URL, monitoring, SEO status and notes. Contact and fees are filled in by Dean, Martey or Arnold.')">Add site</button></div></div>
   ${sitesList(params, 'sites')}`;
 }
 
@@ -633,7 +637,7 @@ function sitesList(params, base, heading = '', note = '') {
   const scoped = viewer && !seesAll(member(viewer));
   const pool = scoped && !showAll ? sites.filter(mine) : sites;
   const rows = problemsFirst(pool).filter(s =>
-    (!q || [s.name, s.url, s.contact, s.phone].join(' ').toLowerCase().includes(q)) &&
+    (!q || [s.name, s.url, ...(clientOK() ? [s.contact, s.phone] : [])].join(' ').toLowerCase().includes(q)) &&
     (!st || s.status === st) && (!seo || (s.services.includes('seo') && s.seo === seo)) && (!svc || s.services.includes(svc)) && (!ssl || sslSoon(s)) && (!hl || health(s) === hl));
   const opt = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
   const sslCell = s => {
@@ -653,7 +657,7 @@ function sitesList(params, base, heading = '', note = '') {
     ${heading ? `<div class="card-head"><div><h2>${heading}</h2><p>${note}</p></div></div>` : ''}
     <div class="toolbar">
       ${scoped ? `<button class="fchip ${showAll ? '' : 'on'}" onclick="showAll=false;render()">My clients<b>${mineN}</b></button><button class="fchip ${showAll ? 'on' : ''}" onclick="showAll=true;render()">All<b>${sites.length}</b></button>` : ''}
-      <input id="q" placeholder="Search name, URL or contact" value="${esc(q)}">
+      <input id="q" placeholder="Search name or URL${clientOK() ? ' or contact' : ''}" value="${esc(q)}">
       <select id="fHealth"><option value="">Any health</option>${opt({ red: '● Red: urgent', amber: '● Amber: this week', green: '● Green: all good' }, hl)}</select>
       <select id="fStatus"><option value="">All statuses</option>${opt(LABEL, st)}</select>
       <select id="fSvc"><option value="">All services</option>${opt(Object.fromEntries(SVC_KEYS.map(k => [k, SERVICES[k].label])), svc)}</select>
@@ -662,7 +666,7 @@ function sitesList(params, base, heading = '', note = '') {
       <span class="count">${rows.length} of ${pool.length} clients</span>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Status</th><th title="Red: something urgent. Amber: needs work this week. Green: all good.">Health</th><th>Name</th><th class="num">Response</th><th>SSL expires</th><th>Services</th><th title="Client manager">Manager</th><th>Contact</th><th></th></tr></thead>
+      <thead><tr><th>Status</th><th title="Red: something urgent. Amber: needs work this week. Green: all good.">Health</th><th>Name</th><th class="num">Response</th><th>SSL expires</th><th>Services</th><th title="Client manager">Manager</th>${clientOK() ? '<th>Contact</th>' : ''}<th></th></tr></thead>
       <tbody>${rows.map(s => `
         <tr class="click" onclick="location.hash='site/${s.id}'">
           <td title="${esc(s.status === 'up' ? '' : s.error || '')}">${badge(s.status)}</td>
@@ -672,9 +676,9 @@ function sitesList(params, base, heading = '', note = '') {
           <td>${sslCell(s)}</td>
           <td>${svcPills(s)}</td>
           <td>${av(s.owners.am)}</td>
-          <td>${s.contact ? `${esc(s.contact)}<div class="sub">${esc(s.phone || s.email || '')}</div>` : '<span class="sub">—</span>'}</td>
+          ${!clientOK() ? '' : `<td>${s.contact ? `${esc(s.contact)}<div class="sub">${esc(s.phone || s.email || '')}</div>` : '<span class="sub">—</span>'}</td>`}
           <td>${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
-        </tr>`).join('') || `<tr><td colspan="9" class="sub" style="text-align:center;padding:40px">No clients match.</td></tr>`}
+        </tr>`).join('') || `<tr><td colspan="${clientOK() ? 9 : 8}" class="sub" style="text-align:center;padding:40px">No clients match.</td></tr>`}
       </tbody></table></div>
   </div>`;
 }
@@ -703,13 +707,14 @@ function timelineOf(s) {
   if (has('ads')) add(daysAgo(1 + s.id % 10), o.ads, 'change', 'Added negative keywords and adjusted bids on the main campaign.');
   if (has('social')) add(daysAgo(s.socialData.lastPost), o.social, 'post', 'Posted to Facebook and Instagram.');
   if (s.notes) add(s.account.since, o.am, 'note', s.notes);
+  t.forEach(e => e.private = ['call', 'email', 'meeting', 'report'].includes(e.type) || (e.type === 'note' && e.text === s.notes));
   return (s._t = t.sort((a, b) => b.when - a.when));
 }
 const TL = { note: ['✎', 'Note'], call: ['☎', 'Call'], email: ['✉', 'Email'], meeting: ['◉', 'Meeting'], report: ['▤', 'Report'], change: ['⚙', 'Work done'], post: ['✦', 'Post'], alert: ['⚠', 'Alert'] };
 function addNote(id) {
   const s = sites.find(x => x.id === id), el = document.getElementById('ntext'), type = document.getElementById('ntype').value, text = el.value.trim();
   if (!text) return el.focus();
-  timelineOf(s).unshift({ when: new Date(), who: viewer || 1, type, text });
+  timelineOf(s).unshift({ when: new Date(), who: viewer || 1, type, text, private: type !== 'note' });
   if (type !== 'note') s.account.lastContact = new Date();
   toast('Added to the timeline', (type !== 'note' ? 'Last contact updated. ' : '') + 'Demo only: not saved.');
   render();
@@ -787,14 +792,15 @@ function viewSite(id, params) {
     <div class="full"><div class="k">Notes</div>${s.notes ? esc(s.notes) : '<span class="sub">No notes</span>'}</div>
   </div></div></div>`;
 
+  const accLocked = `<div class="card"><div class="card-head"><div><h2>Client details</h2></div></div><div class="card-body sub">🔒 Contact details, fees, contract and calls for this client are only visible to ${ACCESS_NAMES}.</div></div>`;
   const crew = ['am', 'design', ...SVC_KEYS.filter(k => k !== 'design')].filter(t => covers(s, t)).map(t => { const u = member(s.owners[t]); return `<div>${av(u.id)}<span><b>${esc(u.name)}</b><div class="sub">${t === 'am' ? 'Client manager' : t === 'design' ? 'Website care' : SERVICES[t].label}</div></span></div>`; }).join('');
   const panels = [web, seoP, adsP, socP].filter(Boolean);
-  const tl = timelineOf(s);
+  const tl = timelineOf(s).filter(e => clientOK() || !e.private);
   return `
   <div class="crumbs"><a href="#sites">Sites</a> › ${esc(s.name)} › View</div>
   <div class="page-head"><h1>${esc(s.name)}</h1>${healthPill(s)}<div class="actions">
     ${s.active && s.url ? `<button class="btn" onclick="checkNow(${s.id})">⟳ Check now</button>` : ''}
-    <button class="btn" onclick="toast('Edit','Staff can edit SEO status, contact and notes. Admins can also change the name, URL, owners, fees and the monitoring switch.')">Edit</button></div></div>
+    <button class="btn" onclick="toast('Edit','Staff can edit SEO status and notes. Admins can also change the name, URL, owners and the monitoring switch. Contact and fees: Dean, Martey and Arnold only.')">Edit</button></div></div>
   <div class="card"><div class="card-head"><h2>Status</h2></div><div class="card-body"><div class="kv">
     <div><div class="k">Status</div>${badge(s.status)}</div>
     <div><div class="k">Website</div>${s.url ? `<a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(host(s.url))}</a>` : '<span class="sub">No website yet</span>'}</div>
@@ -814,10 +820,10 @@ function viewSite(id, params) {
     <div class="team-list">${crew}</div>
   </div></div>
   ${panels.length ? `<div class="grid panels">${panels.join('')}</div>` : ''}
-  ${acc}
-  <div class="card"><div class="card-head"><div><h2>Timeline</h2><p>Calls, notes, reports and work done, newest first. Logging a call or email updates “Last contact”.</p></div></div><div class="card-body">
-    <div class="note-form"><select id="ntype"><option value="note">Note</option><option value="call">Call</option><option value="email">Email</option><option value="meeting">Meeting</option></select>
-      <textarea id="ntext" rows="1" placeholder="Add a note, or log a call or email with the client"></textarea><button class="btn" onclick="addNote(${s.id})">Add</button></div>
+  ${clientOK() ? acc : accLocked}
+  <div class="card"><div class="card-head"><div><h2>Timeline</h2><p>${clientOK() ? 'Calls, notes, reports and work done, newest first. Logging a call or email updates “Last contact”.' : `Work done and team notes, newest first. Calls and emails with the client are only visible to ${ACCESS_NAMES}.`}</p></div></div><div class="card-body">
+    <div class="note-form"><select id="ntype"><option value="note">Note</option>${clientOK() ? '<option value="call">Call</option><option value="email">Email</option><option value="meeting">Meeting</option>' : ''}</select>
+      <textarea id="ntext" rows="1" placeholder="${clientOK() ? 'Add a note, or log a call or email with the client' : 'Add a note for the team'}"></textarea><button class="btn" onclick="addNote(${s.id})">Add</button></div>
     <ul class="tl">${tl.map(e => `<li><span class="ic ${e.type}">${TL[e.type][0]}</span><div><div>${esc(e.text)}</div><div class="sub">${TL[e.type][1]} · ${e.who ? esc(member(e.who).name) : 'Monitor'} · ${date(e.when)} (${ago(e.when)})</div></div></li>`).join('')}</ul>
   </div></div>
   ${s.url ? `<div class="card"><div class="card-head"><h2>Response time, last 7 days</h2></div><div class="card-body">${spark(h)}</div></div>` : ''}
@@ -840,7 +846,7 @@ function viewTeam() {
   return `
   <div class="crumbs">Team › List</div>
   <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, what they work on, access (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
-  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Works on</th><th class="num">Clients</th><th>Open items</th><th class="num">Fees looked after</th><th>Access</th><th>Alerts</th><th></th></tr></thead><tbody>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Works on</th><th class="num">Clients</th><th>Open items</th>${clientOK() ? '<th class="num">Fees looked after</th>' : ''}<th>Access</th><th>Alerts</th><th></th></tr></thead><tbody>
   ${TEAM.map(u => {
     const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id), c = sev => mi.filter(i => i.sev === sev).length;
     const fees = cl.reduce((a, s) => a + ((u.team === 'am' || seesAll(u)) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
@@ -848,15 +854,15 @@ function viewTeam() {
     <td><span class="svc svc-${seesAll(u) ? 'am' : u.team}">${JOB[u.team]}</span></td>
     <td class="num">${seesAll(u) ? 'All ' : ''}${cl.length}</td>
     <td>${c('critical') ? `<span class="c-down"><b>${c('critical')}</b> urgent</span> · ` : ''}${c('warning')} this week · <span class="sub">${c('info')} later</span></td>
-    <td class="num">${money(fees)}/mo</td>
+    ${clientOK() ? `<td class="num">${money(fees)}/mo</td>` : ''}
     <td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
     <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td>
-    <td>${!seesAll(u) ? `<button class="iconbtn" onclick="setViewer(${u.id})">View as</button>` : ''}</td></tr>`; }).join('')}
+    <td>${u.team !== 'director' ? `<button class="iconbtn" onclick="setViewer(${u.id})">View as</button>` : ''}</td></tr>`; }).join('')}
   </tbody></table></div></div>
   <div class="card"><div class="card-body sub">
     Every client has a <b style="color:var(--text)">client manager</b>, a <b style="color:var(--text)">website admin</b> for website care, and a lead for each other service they buy. The <b style="color:var(--text)">administrator</b> and <b style="color:var(--text)">project manager</b> see every client. Items in Needs attention go to that person, and each person sees their own clients first.<br><br>
     <b style="color:var(--text)">Admin</b>: everything, including users, fees and deleting sites. &nbsp;
-    <b style="color:var(--text)">Staff</b>: view clients, edit SEO, contacts and notes, log calls, run checks. Only admins see this page.
+    <b style="color:var(--text)">Staff</b>: view clients, edit SEO and notes, run checks. Only admins see this page.<br><br>🔒 <b style="color:var(--text)">Client details</b> (contacts, fees, contracts, calls and client emails) are only visible to ${ACCESS_NAMES}.
   </div></div>`;
 }
 
@@ -887,7 +893,7 @@ function viewEmail(params) {
       <h3>${esc(hh.name)} is down</h3>
       <p><b>${esc(hh.url)}</b> has failed ${hh.failures} checks in a row.</p>
       <table><tr><td>Problem</td><td class="wrap">${esc(hh.error)}</td></tr><tr><td>Status code</td><td>none</td></tr>
-      <tr><td>First failed</td><td>${dt(hh.down_since)} (Asia/Manila)</td></tr><tr><td>Client contact</td><td>${esc(hh.contact)} · ${esc(hh.phone)}</td></tr></table>
+      <tr><td>First failed</td><td>${dt(hh.down_since)} (Asia/Manila)</td></tr></table>
       <div style="text-align:center"><a class="mbtn" style="background:#dc2626" href="#site/${hh.id}">Open in the monitor</a></div>
       <p>You will get another email when it recovers.</p>`],
     recovered: [`[RECOVERED] ${hh.name} is back up (down for 47 minutes)`, `
@@ -953,7 +959,7 @@ function render() {
   }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); closeSearch(); });
-document.getElementById('viewer').innerHTML = '<option value="0">Everyone (manager view)</option>' + TEAM.filter(u => !seesAll(u)).map(u => `<option value="${u.id}">${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
+document.getElementById('viewer').innerHTML = '<option value="0">Everyone (manager view)</option>' + TEAM.filter(u => u.team !== 'director').map(u => `<option value="${u.id}">${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
 render();
 
 // ---------------------------------------------------------------------------
@@ -971,7 +977,7 @@ function search() {
     hits = sites.map(s => {
       const n = norm(s.name), u = norm(host(s.url));
       const score = n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : u.includes(q) ? 3
-        : norm(s.contact).includes(q) || norm(s.email).includes(q) || (digits.length > 2 && norm(s.phone).replace(/\D/g, '').includes(digits)) ? 4
+        : clientOK() && (norm(s.contact).includes(q) || norm(s.email).includes(q) || (digits.length > 2 && norm(s.phone).replace(/\D/g, '').includes(digits))) ? 4
         : q.length > 2 && s.services.some(k => norm(SERVICES[k].label).includes(q) || norm(SERVICES[k].short).startsWith(q)) ? 5
         : q.length > 2 && TEAM.some(u => !seesAll(u) && norm(u.name).includes(q) && owns(u.id, s)) ? 6 : 9;
       return { s, score };
@@ -984,7 +990,7 @@ function draw(q) {
   results.innerHTML = `<div class="rh"><span>${title}</span><span class="keys">↑ ↓ to move · Enter to open · Esc to close</span></div>` + (hits.length ? hits.slice(0, 8).map((s, i) => `
     <div class="result ${i === sel ? 'sel' : ''}" data-i="${i}" role="option">
       <i class="dot ${s.status}"></i>
-      <div><div class="rn">${mark(s.name, q)}</div><div class="ru">${s.url ? mark(host(s.url), q) : 'No website yet'}${s.contact ? ' · ' + mark(s.contact, q) : ''}${s.phone ? ' · ' + esc(s.phone) : ''}</div></div>
+      <div><div class="rn">${mark(s.name, q)}</div><div class="ru">${s.url ? mark(host(s.url), q) : 'No website yet'}${clientOK() && s.contact ? ' · ' + mark(s.contact, q) : ''}${clientOK() && s.phone ? ' · ' + esc(s.phone) : ''}</div></div>
       <div class="rr">${svcPills(s)}${s.status === 'up' ? `<span class="sub">${ms(s.last_ms)}</span>` : ''}${badge(s.status)}<span class="go">↵</span></div>
     </div>`).join('') + (hits.length > 8 ? `<div class="result" data-all="1"><span class="ru">See all ${hits.length} in the Sites table →</span></div>` : '')
     : `<div class="empty">No client matches “${esc(gq.value)}”.</div>`);
