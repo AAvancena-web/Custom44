@@ -363,10 +363,11 @@
     <div class="results" id="results" role="listbox"></div>
   </div>
   <div class="head-right">
+    <label class="viewas" title="Demo: in the real app everyone logs in and sees their own clients first"><span>Viewing as</span><select id="viewer" onchange="setViewer(+this.value)"></select></label>
     <div class="newmenu"><button class="btn big" onclick="toggleNew(event)">＋ New</button>
       <div class="menu" id="newMenu">
         <button onclick="openTaskForm()">☑ Task<span class="sub">Assign work to someone on the team</span></button>
-        <button onclick="openSiteForm('dev')">⚒ New project<span class="sub">A new website we are building</span></button>
+        <button id="newProj" onclick="openSiteForm('dev')">⚒ New project<span class="sub">A new website we are building</span></button>
       </div></div>
     <div class="avatar" id="avatar" title="Martey Quaye">MQ</div>
   </div>
@@ -465,6 +466,9 @@ const seesAll = u => u.team === 'director' || u.team === 'pm';
 // Client details (contacts, fees, contract, calls, account notes) are only for these people.
 const CLIENT_ACCESS = TEAM.filter(u => u.clientAccess);
 const clientOK = () => !!member(viewer || 1).clientAccess;
+// Admins manage users and projects. Editing a client needs admin rights or client access.
+const isAdmin = () => member(viewer || 1).role === 'admin';
+const canEdit = () => isAdmin() || clientOK();
 const ACCESS_NAMES = CLIENT_ACCESS.map(u => u.name.split(' ')[0]).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const DEV_COLORS = ['#0e7490', '#0369a1', '#4d7c0f'];
 const AV_COLORS = ['#321f4f', '#d81e78', '#7c3aed', '#0f766e', '#ea580c', '#2563eb', '#b45309', '#be185d'];
@@ -736,12 +740,14 @@ let viewer = 0, showAll = false, attnTeam = '', attnAll = false;
 const mine = s => !viewer || owns(viewer, s);
 const myIssue = i => !viewer || seesAll(member(viewer)) || i.owner === viewer;
 function setViewer(id) {
-  viewer = id; showAll = false; attnTeam = ''; attnAll = false;
+  viewer = id; showAll = false; attnTeam = ''; attnAll = false; taskWho = id && !seesAll(member(id)) ? id : 0;
   const u = member(id || 1), a = document.getElementById('avatar');
   document.getElementById('viewer').value = id;
   a.textContent = initials(u.name); a.title = u.name;
   if (location.hash.replace(/\?.*/, '') === '#dashboard' || !location.hash) render(); else location.hash = 'dashboard';
 }
+// Martey is the admin view ("Everyone"). Devs have no login, so they are not in the list.
+document.getElementById('viewer').innerHTML = '<option value="0">Everyone (Martey, admin)</option>' + TEAM.filter(u => u.team !== 'director' && !u.noLogin).map(u => `<option value="${u.id}">${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
 
 const issueRow = (i, withClient = true) => `
   <div class="issue ${withClient ? 'click' : ''}" ${withClient ? `onclick="location.hash='site/${i.s.id}'"` : ''}>
@@ -977,7 +983,7 @@ function sitesList(params, base, heading = '', note = '') {
           <td>${svcPills(s)}</td>
           <td>${av(s.owners.am)}</td>
           ${!clientOK() ? '' : `<td>${s.contact ? `${esc(s.contact)}<div class="sub">${esc(s.phone || s.email || '')}</div>` : '<span class="sub">—</span>'}</td>`}
-          <td class="nw"><button class="iconbtn" onclick="event.stopPropagation();openEditForm(${s.id})" title="Edit ${esc(s.name)}">✎</button> ${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
+          <td class="nw">${canEdit() ? `<button class="iconbtn" onclick="event.stopPropagation();openEditForm(${s.id})" title="Edit ${esc(s.name)}">✎</button>` : ''} ${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
         </tr>`).join('') || `<tr><td colspan="${clientOK() ? 10 : 9}" class="sub" style="text-align:center;padding:40px">No clients match.</td></tr>`}
       </tbody></table></div>
   </div>`;
@@ -1357,6 +1363,13 @@ function openEditForm(id, focus = 'eContact') {
     ${statusField(s)}
     <div class="field full"><label for="eNotes">Notes</label><textarea id="eNotes" rows="3">${esc(s.notes || '')}</textarea></div>
   </div>`, 'Save changes', `saveEdit(${s.id})`);
+  // Without client access the contact details, contract date and fees stay hidden (values are kept as they are).
+  if (!clientOK()) {
+    ['eContact', 'ePhone', 'eEmail', 'eRenew'].forEach(k => document.getElementById(k).closest('.field').hidden = true);
+    document.querySelector('.modal .form-grid > .field').hidden = true;
+    document.querySelectorAll('#eSvc .money-in').forEach(m => m.style.visibility = 'hidden');
+    if (focus === 'eContact') focus = 'eName';
+  }
   const f = document.getElementById(focus); if (f) { f.focus(); f.select?.(); }
 }
 function saveEdit(id) {
@@ -1444,7 +1457,7 @@ function viewDev() {
   const late = all.filter(x => x.launch && daysTo(x.launch) < 0).length, soon = all.filter(x => x.launch && daysTo(x.launch) >= 0 && daysTo(x.launch) <= 14).length;
   return `
   <div class="crumbs">Dev Sites › List</div>
-  <div class="page-head"><h1>Dev Sites</h1><div class="actions"><button class="btn" onclick="openSiteForm('dev')">＋ New project</button></div></div>
+  <div class="page-head"><h1>Dev Sites</h1><div class="actions">${isAdmin() ? `<button class="btn" onclick="openSiteForm('dev')">＋ New project</button>` : ''}</div></div>
   <div class="card list-card">
     <div class="card-head"><div><h2>Websites in development</h2><p>New builds before launch. Uptime and SSL checks start when a site is marked as launched, and it moves to Live Sites.</p></div>
       <div class="chips"><span class="sub">${all.length} project${all.length === 1 ? '' : 's'}${soon ? ` · <span class="c-warn">${soon} launching in 14 days</span>` : ''}${late ? ` · <span class="c-down">${late} late</span>` : ''}</span></div></div>
@@ -1573,7 +1586,7 @@ function viewSite(id, params) {
 
   const lc = daysSince(s.account.lastContact), rn = daysTo(s.account.renewal);
   const acc = `<div class="card">${head('am', 'Account', 'Billing and CRM')}<div class="card-body"><div class="kv">
-    <div><div class="k">Client contact <button class="linkbtn" style="font-size:12px;margin-left:4px" onclick="openEditForm(${s.id}, 'eContact')">Edit</button></div>${esc(s.contact || '—')}${s.phone ? `<div class="sub">${esc(s.phone)}</div>` : ''}${s.email ? `<div><a class="ext" href="mailto:${esc(s.email)}">${esc(s.email)}</a></div>` : ''}</div>
+    <div><div class="k">Client contact ${canEdit() ? `<button class="linkbtn" style="font-size:12px;margin-left:4px" onclick="openEditForm(${s.id}, 'eContact')">Edit</button>` : ''}</div>${esc(s.contact || '—')}${s.phone ? `<div class="sub">${esc(s.phone)}</div>` : ''}${s.email ? `<div><a class="ext" href="mailto:${esc(s.email)}">${esc(s.email)}</a></div>` : ''}</div>
     <div><div class="k">Monthly fees</div><b>${money(monthly(s))}</b><div class="sub">${SVC_KEYS.filter(has).map(k => `${SERVICES[k].short} ${money(s.fees[k])}`).join(' · ')}</div></div>
     <div><div class="k">Last contact</div><span class="${lc >= 60 ? 'c-down' : ''}">${lc ? lc + ' days ago' : 'Today'}</span><div class="sub">${date(s.account.lastContact)}</div></div>
     <div><div class="k">Monthly report</div>${s.account.reportSent ? '<span class="c-up">✓ Sent</span>' : '<span class="c-warn">Not sent yet</span>'}</div>
@@ -1593,7 +1606,7 @@ function viewSite(id, params) {
     ${s.status === 'building' ? `<button class="btn" onclick="launchSite(${s.id})">🚀 Mark as launched</button>` : ''}
     <button class="btn gray" onclick="openTaskForm(${s.id})">＋ Task</button>
     ${s.active && s.url ? `<button class="btn" onclick="checkNow(${s.id})">⟳ Check now</button>` : ''}
-    <button class="btn" onclick="openEditForm(${s.id})">✎ Edit</button></div></div>
+    ${canEdit() ? `<button class="btn" onclick="openEditForm(${s.id})">✎ Edit</button>` : ''}</div></div>
   <div class="card"><div class="card-head"><h2>Status</h2></div><div class="card-body"><div class="kv">
     <div><div class="k">Status</div>${badge(s.status)}</div>
     ${s.status === 'building' ? `<div><div class="k">Phase</div>${phaseSelect(s)}</div><div><div class="k">Progress</div>${progressBar(s)}</div><div><div class="k">Planned launch</div>${launchCell(s)}</div>
@@ -1647,7 +1660,7 @@ function viewTeam() {
   return `
   <div class="crumbs">Team › List</div>
   <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, what they work on, and access: Admin, Staff, or No login (developers, who only get tasks by email).')">New user</button></div></div>
-  <div class="card"><div class="table-wrap"><table><thead><tr>${thSort('Name', 'name', teamSort, 'setTeamSort')}${thSort('Works on', 'job', teamSort, 'setTeamSort')}${thSort('Clients', 'clients', teamSort, 'setTeamSort', 'num')}${thSort('Open items', 'open', teamSort, 'setTeamSort')}${thSort('Open tasks', 'tasks', teamSort, 'setTeamSort', 'num')}${clientOK() ? thSort('Fees looked after', 'fees', teamSort, 'setTeamSort', 'num') : ''}${thSort('Access', 'access', teamSort, 'setTeamSort')}<th>Alerts</th></tr></thead><tbody>
+  <div class="card"><div class="table-wrap"><table><thead><tr>${thSort('Name', 'name', teamSort, 'setTeamSort')}${thSort('Works on', 'job', teamSort, 'setTeamSort')}${thSort('Clients', 'clients', teamSort, 'setTeamSort', 'num')}${thSort('Open items', 'open', teamSort, 'setTeamSort')}${thSort('Open tasks', 'tasks', teamSort, 'setTeamSort', 'num')}${clientOK() ? thSort('Fees looked after', 'fees', teamSort, 'setTeamSort', 'num') : ''}${thSort('Access', 'access', teamSort, 'setTeamSort')}<th>Alerts</th><th></th></tr></thead><tbody>
   ${sortList(TEAM.map(u => {
     const cl = u.team === 'dev' ? sites.filter(s => s.owners.dev === u.id && s.status === 'building') : sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id);
     const fees = cl.reduce((a, s) => a + ((u.team === 'am' || seesAll(u)) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
@@ -1661,7 +1674,8 @@ function viewTeam() {
     <td class="num">${tasks ? `<a class="ext" href="#tasks" onclick="taskWho=${u.id};taskFilter='open'">${tasks}</a>` : '<span class="sub">0</span>'}</td>
     ${clientOK() ? `<td class="num">${u.noLogin ? '<span class="sub">–</span>' : money(fees) + '/mo'}</td>` : ''}
     <td>${u.noLogin ? '<span class="badge b-paused" title="Cannot sign in to this dashboard">🚫 No login</span>' : `<span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span>`}</td>
-    <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td></tr>`; }).join('')}
+    <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td>
+    <td>${u.team !== 'director' && !u.noLogin ? `<button class="iconbtn" onclick="setViewer(${u.id})">View as</button>` : ''}</td></tr>`; }).join('')}
   </tbody></table></div></div>
   <div class="card"><div class="card-body sub">
     Every client has a <b style="color:var(--text)">client manager</b>, a <b style="color:var(--text)">website admin</b> for website care, and a lead for each other service they buy. The <b style="color:var(--text)">administrator</b> and <b style="color:var(--text)">project manager</b> see every client. Items in Needs attention go to that person.<br><br>
@@ -1747,9 +1761,11 @@ function render() {
   const params = new URLSearchParams(query || '');
   const [view, arg] = path.split('/');
   const app = document.getElementById('app');
-  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'dev' ? viewDev() : view === 'tasks' ? viewTasks() : view === 'calendar' ? viewCalendar() : view === 'team' ? viewTeam() : view === 'email' ? viewEmail(params) : viewDashboard(params);
+  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'dev' ? viewDev() : view === 'tasks' ? viewTasks() : view === 'calendar' ? viewCalendar() : view === 'team' ? (isAdmin() ? viewTeam() : `<div class="crumbs">Team</div><div class="card"><div class="card-body sub" style="padding:40px;text-align:center">Only admins can see the Team page.</div></div>`) : view === 'email' ? viewEmail(params) : viewDashboard(params);
   const active = view === 'site' ? (sites.find(x => x.id === +arg)?.status === 'building' ? 'dev' : 'sites') : (['sites', 'dev', 'tasks', 'calendar', 'team', 'email'].includes(view) ? view : 'dashboard');
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === active));
+  document.querySelector('[data-nav="team"]').style.display = isAdmin() ? '' : 'none';
+  document.getElementById('newProj').style.display = isAdmin() ? '' : 'none';
   const d = count('down'); document.getElementById('navDown').textContent = d ? `${d} down` : '';
   document.getElementById('navDown').style.display = d ? '' : 'none';
   const ot = TASKS.filter(t => t.status !== 'done').length, nt = document.getElementById('navTasks');
