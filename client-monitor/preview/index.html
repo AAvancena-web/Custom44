@@ -140,6 +140,7 @@
   .svc-bar .track { height: 8px; border-radius: 99px; background: #f1f5f9; overflow: hidden; }
   .svc-bar .fill { height: 100%; border-radius: 99px; }
   @media (max-width: 1100px) { .svc-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .svc-dev { color: #0e7490; background: #ecfeff; border-color: #a5f3fc; }
   .b-admin { color: var(--primary); background: var(--primary-soft); border-color: #ddd0ee; }
   .toolbar { display: flex; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center; }
   .toolbar input, .toolbar select { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font: inherit; background: #fff; }
@@ -436,7 +437,7 @@ Object.assign(byName('Hybrid Haus'), { contact: 'Sam Nguyen', phone: '0411 222 3
 // and the billing system; here they are made up.
 // ---------------------------------------------------------------------------
 const TEAMS = { design: 'Website', seo: 'SEO', ads: 'Ads', social: 'Socials', am: 'Account' };
-const JOB = { director: 'Administrator', pm: 'Project Manager', am: 'Client Manager', design: 'Website Admin', seo: 'SEO Specialist', ads: 'Ads Specialist', social: 'Content Specialist' };
+const JOB = { director: 'Administrator', pm: 'Project Manager', am: 'Client Manager', design: 'Website Admin', seo: 'SEO Specialist', ads: 'Ads Specialist', social: 'Content Specialist', dev: 'Developer' };
 const TEAM = [
   { id: 1, name: 'Martey Quaye', email: 'martey@ouragency.com.au', role: 'admin', team: 'director', alerts: true, clientAccess: true },
   { id: 2, name: 'Bong Morales', email: 'bong@ouragency.com.au', role: 'admin', team: 'pm', alerts: true },
@@ -446,6 +447,11 @@ const TEAM = [
   { id: 6, name: 'Pierre San Jose', email: 'pierre@ouragency.com.au', role: 'staff', team: 'ads', alerts: true },
   { id: 7, name: 'Rey Beltran', email: 'rey@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
   { id: 8, name: 'Ryan Melarin', email: 'ryan@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
+  // Developers (India team): build new websites. No login to this dashboard; tasks reach them by email.
+  // Placeholder names until the real ones are added.
+  { id: 9, name: 'Developer 1', email: 'dev1@ouragency.com.au', role: 'none', team: 'dev', alerts: false, noLogin: true },
+  { id: 10, name: 'Developer 2', email: 'dev2@ouragency.com.au', role: 'none', team: 'dev', alerts: false, noLogin: true },
+  { id: 11, name: 'Developer 3', email: 'dev3@ouragency.com.au', role: 'none', team: 'dev', alerts: false, noLogin: true },
 ];
 // The administrator and project manager oversee every client.
 const seesAll = u => u.team === 'director' || u.team === 'pm';
@@ -453,6 +459,7 @@ const seesAll = u => u.team === 'director' || u.team === 'pm';
 const CLIENT_ACCESS = TEAM.filter(u => u.clientAccess);
 const clientOK = () => !!member(viewer || 1).clientAccess;
 const ACCESS_NAMES = CLIENT_ACCESS.map(u => u.name.split(' ')[0]).join(', ').replace(/, ([^,]*)$/, ' and $1');
+const DEV_COLORS = ['#0e7490', '#0369a1', '#4d7c0f'];
 const AV_COLORS = ['#321f4f', '#d81e78', '#7c3aed', '#0f766e', '#ea580c', '#2563eb', '#b45309', '#be185d'];
 const member = id => TEAM.find(u => u.id === id);
 const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -578,13 +585,14 @@ byName('Custom 44').files = [
 ];
 // Websites in development.
 [
-  { name: 'Summit Roofing Co', url: 'https://summitroofing.com.au', staging: 'staging.summitroofing.com.au', phase: 'Review', launch: daysFrom(9), services: ['design', 'seo'], contact: 'Kate Morris', phone: '0412 555 019', fees: { design: 200, seo: 900, ads: 600, social: 500 } },
-  { name: 'Coastal Kitchens', url: 'https://coastalkitchens.com.au', staging: 'staging.coastalkitchens.com.au', phase: 'Build', launch: daysFrom(24), services: ['design', 'social'], fees: { design: 150, seo: 900, ads: 600, social: 450 } },
-  { name: 'Northside Dental', url: 'https://northsidedental.com.au', staging: 'staging.northsidedental.com.au', phase: 'Design', launch: daysFrom(52), services: ['design', 'seo', 'ads'], contact: 'Dr Lena Park', fees: { design: 250, seo: 1200, ads: 700, social: 500 } },
-  { name: 'Greenway Landscaping', url: 'https://greenwaylandscaping.com.au', staging: 'staging.greenwaylandscaping.com.au', phase: 'Content', launch: daysFrom(-3), services: ['design'], fees: { design: 150, seo: 900, ads: 600, social: 500 } },
+  { name: 'Summit Roofing Co', url: 'https://summitroofing.com.au', staging: 'staging.summitroofing.com.au', phase: 'Review', launch: daysFrom(9), services: ['design', 'seo'], dev: 9, contact: 'Kate Morris', phone: '0412 555 019', fees: { design: 200, seo: 900, ads: 600, social: 500 } },
+  { name: 'Coastal Kitchens', url: 'https://coastalkitchens.com.au', staging: 'staging.coastalkitchens.com.au', phase: 'Build', launch: daysFrom(24), services: ['design', 'social'], dev: 10, fees: { design: 150, seo: 900, ads: 600, social: 450 } },
+  { name: 'Northside Dental', url: 'https://northsidedental.com.au', staging: 'staging.northsidedental.com.au', phase: 'Design', launch: daysFrom(52), services: ['design', 'seo', 'ads'], dev: 11, contact: 'Dr Lena Park', fees: { design: 250, seo: 1200, ads: 700, social: 500 } },
+  { name: 'Greenway Landscaping', url: 'https://greenwaylandscaping.com.au', staging: 'staging.greenwaylandscaping.com.au', phase: 'Content', launch: daysFrom(-3), services: ['design'], dev: 9, fees: { design: 150, seo: 900, ads: 600, social: 500 } },
 ].forEach(o => { const x = buildSite({ ...o, stage: 'dev', since: daysAgo(45), lastContact: daysAgo(6) }); x.isNew = true; sites.push(x); });
 [['Client review of homepage design', 'Northside Dental', 3, 4, 'normal'], ['Load content for the service pages', 'Greenway Landscaping', 7, 1, 'high'],
- ['Launch checklist: SSL, redirects, sitemap, forms, tracking', 'Summit Roofing Co', 4, 6, 'high'], ['Build the gallery and quote form', 'Coastal Kitchens', 4, 10, 'normal']]
+ ['Launch checklist: SSL, redirects, sitemap, forms, tracking', 'Summit Roofing Co', 4, 6, 'high'], ['Build the gallery and quote form', 'Coastal Kitchens', 10, 10, 'normal'],
+ ['Fix mobile menu and contact form on staging', 'Summit Roofing Co', 9, 2, 'high'], ['Set up page templates from the approved design', 'Northside Dental', 11, 8, 'normal']]
   .forEach(([title, c, to, d, pri]) => TASKS.push({ id: TASKS.length + 1, title, siteId: byName(c).id, to, by: 1, due: daysFrom(d), pri, status: 'todo', issue: null, notes: '', created: daysAgo(3) }));
 { const h = upcomingHolidays(1)[0], t = TASKS.find(x => x.title === 'Update the monthly report template'); if (h) t.due = new Date(+h.date + 17 * 36e5); }
 
@@ -636,7 +644,7 @@ const monthly = s => s.services.reduce((a, k) => a + s.fees[k], 0);
 const opened = (s, key) => daysAgo(1.3 + [...key].reduce((a, c) => a + c.charCodeAt(0), s.id * 7) % 9);
 const covers = (s, t) => t === 'am' || (t === 'design' ? !!s.url : s.services.includes(t));
 const owns = (uid, s) => seesAll(member(uid)) || ['am', ...SVC_KEYS].some(t => s.owners[t] === uid && covers(s, t));
-const av = id => { const u = member(id); return u ? `<span class="mini-av" style="background:${AV_COLORS[(u.id - 1) % AV_COLORS.length]}" title="${esc(u.name)} · ${JOB[u.team]}">${initials(u.name)}</span>` : ''; };
+const av = id => { const u = member(id); return u ? `<span class="mini-av" style="background:${u.team === 'dev' ? DEV_COLORS[(u.id - 9) % 3] : AV_COLORS[(u.id - 1) % AV_COLORS.length]}" title="${esc(u.name)} · ${JOB[u.team]}">${initials(u.name)}</span>` : ''; };
 
 function issuesFor(s) {
   const out = [], has = k => s.services.includes(k);
@@ -1159,6 +1167,12 @@ function siteOptions(sel) {
   return `<optgroup label="◍ Live Sites (${live.length})">${live.map(x => opt(x, ['up', 'down', 'pending'].includes(x.status) ? (x.status === 'down' ? 'Down' : '') : LABEL[x.status])).join('')}</optgroup>
     <optgroup label="⚒ Dev Sites (${dev.length})">${dev.map(x => opt(x, x.phase)).join('')}</optgroup>`;
 }
+// Developers can't sign in, so their tasks are always emailed (attachments included).
+function toHint() {
+  const u = member(+document.getElementById('tTo').value), m = document.getElementById('tMail'), h = document.getElementById('tMailHint');
+  const dev = u && u.noLogin; if (dev) m.checked = true; m.disabled = dev;
+  h.textContent = dev ? `(always on: ${u.name.split(' ')[0]} can't sign in to this dashboard, so the task and attachments go by email, and replies come back to you)` : '';
+}
 function openTaskForm(siteId = 0, key = '') {
   closeNew();
   const s = sites.find(x => x.id === siteId), i = s && key ? issuesFor(s).find(x => x.key === key) : null;
@@ -1167,13 +1181,14 @@ function openTaskForm(siteId = 0, key = '') {
     ${i ? `<div class="field full linked">⚑ From Needs attention: <b>${esc(i.s.name)}</b> · ${esc(i.title)}. The task shows on that item until it is done.</div>` : ''}
     <div class="field full"><label for="tTitle">Task</label><input id="tTitle" value="${esc(i ? i.title : '')}" placeholder="What needs doing?"></div>
     <div class="field"><label for="tSite">Site or project</label><select id="tSite"><option value="0">No client (internal)</option>${siteOptions(siteId)}</select></div>
-    <div class="field"><label for="tTo">Assign to</label><select id="tTo">${TEAM.map(u => `<option value="${u.id}" ${u.id === to ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('')}</select></div>
+    <div class="field"><label for="tTo">Assign to</label><select id="tTo" onchange="toHint()">${TEAM.map(u => `<option value="${u.id}" ${u.id === to ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('')}</select></div>
     <div class="field"><label for="tDue">Due</label><input id="tDue" type="date" value="${isoDate(nextWorkday(daysFrom(i && i.sev === 'critical' ? 1 : 3)))}" oninput="dueHint()"><div class="hint" id="tDueHint">Skips weekends and Philippine holidays.</div></div>
     <div class="field"><label for="tPri">Priority</label><select id="tPri">${Object.entries(PRI).map(([k, l]) => `<option value="${k}" ${k === (i && i.sev === 'critical' ? 'high' : 'normal') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="field full"><label for="tNotes">Notes</label><textarea id="tNotes" rows="3" placeholder="Anything they need to know">${esc(i ? i.detail : '')}</textarea></div>
     ${uploadField('Attachments', 'Screenshots, briefs, documents. Up to ' + MAX_MB + ' MB each.')}
-    <label class="field full check"><input type="checkbox" id="tMail" checked> Email them now</label>
+    <label class="field full check"><input type="checkbox" id="tMail" checked> Email them now <span class="sub" id="tMailHint"></span></label>
   </div>`, 'Assign task', `saveTask('${key}')`);
+  toHint();
 }
 function dueHint() {
   const v = document.getElementById('tDue').value, el = document.getElementById('tDueHint'); if (!v) return;
@@ -1190,7 +1205,7 @@ function saveTask(key) {
   const siteId = +v('tSite') || null, u = member(+v('tTo'));
   const t = { id: Math.max(0, ...TASKS.map(x => x.id)) + 1, title: v('tTitle'), siteId, to: u.id, by: 1, due: new Date(v('tDue') + 'T17:00'), pri: v('tPri'), status: 'todo', issue: siteId && key ? key : null, notes: v('tNotes'), created: new Date(), files: pendingFiles.slice() };
   TASKS.push(t); closeModal();
-  toast(`Task assigned to ${u.name}`, `Due ${dueText(t)}.${t.files.length ? ` ${t.files.length} file${t.files.length > 1 ? 's' : ''} attached.` : ''} ${u.name.split(' ')[0]} gets an email and sees it in Tasks. Demo only: not saved.`);
+  toast(`Task assigned to ${u.name}`, `Due ${dueText(t)}.${t.files.length ? ` ${t.files.length} file${t.files.length > 1 ? 's' : ''} attached.` : ''} ${u.noLogin ? `Emailed to ${u.name} (no dashboard login).` : `${u.name.split(' ')[0]} gets an email and sees it in Tasks.`} Demo only: not saved.`);
   render();
 }
 
@@ -1213,6 +1228,7 @@ function openSiteForm(stage = 'dev') {
         <span class="money-in">$<input type="number" id="fee-${k}" value="${FEE_DEFAULT[k]}" min="0" step="50" onclick="event.preventDefault();this.focus()">/mo</span></label>`).join('')}</div></div>
     <div class="field"><label for="nAm">Client manager</label><select id="nAm">${opts(['am', 'director', 'pm'], byTeam('am')[0].id)}</select></div>
     <div class="field"><label for="nWeb">Website admin</label><select id="nWeb">${opts(['design', 'director', 'pm'], byTeam('design')[0].id)}</select></div>
+    <div class="field"><label for="nDev">Developer</label><select id="nDev">${opts(['dev'], byTeam('dev')[0].id)}</select><div class="hint">India team. No login; tasks are emailed.</div></div>
     <div class="field"><label for="nContact">Client contact</label><input id="nContact" placeholder="Name"></div>
     <div class="field"><label for="nPhone">Phone</label><input id="nPhone" placeholder="04xx xxx xxx"></div>
     <div class="field"><label for="nEmail">Email</label><input id="nEmail" type="email" placeholder="name@business.com.au"></div>
@@ -1245,7 +1261,7 @@ function saveSite() {
   } else url = null;
   const services = [...document.querySelectorAll('#nSvc input[type=checkbox]:checked')].map(c => c.dataset.k);
   if (!services.length) return fieldErr('nSvc', 'Pick at least one service.');
-  const s = buildSite({ name, url, stage, services, contact: v('nContact'), phone: v('nPhone'), email: v('nEmail'), notes: v('nNotes'),
+  const s = buildSite({ name, url, stage, services, dev: +v('nDev'), contact: v('nContact'), phone: v('nPhone'), email: v('nEmail'), notes: v('nNotes'),
     launch: stage === 'dev' && v('nLaunch') ? new Date(v('nLaunch') + 'T09:00') : null, staging: stage === 'dev' ? v('nStaging') : '',
     am: +v('nAm'), web: +v('nWeb'), fees: Object.fromEntries(SVC_KEYS.map(k => [k, +document.getElementById('fee-' + k).value || 0])),
     renewal: v('nRenew') ? new Date(v('nRenew') + 'T09:00') : null, files: pendingFiles.slice() });
@@ -1283,6 +1299,7 @@ function statusField(s) {
     <div class="seg" id="eStatus" style="grid-template-columns:repeat(2,1fr)">${STATUS_CHOICES.map(([v, l, d]) =>
       `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}" onclick="setEditStatus(this)">${l}<span>${d}</span></button>`).join('')}</div></div>
     <div class="field" id="ePhaseF" ${cur === 'building' ? '' : 'hidden'}><label for="ePhase">Phase</label><select id="ePhase">${PHASES.map(p => `<option ${p === (s.phase || 'Planning') ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+    <div class="field" id="eDevF" ${cur === 'building' ? '' : 'hidden'}><label for="eDev">Developer</label><select id="eDev">${TEAM.filter(u => u.team === 'dev').map(u => `<option value="${u.id}" ${u.id === s.owners.dev ? 'selected' : ''}>${esc(u.name)} · Developer</option>`).join('')}</select></div>
     <div class="field" id="eLaunchF" ${cur === 'building' ? '' : 'hidden'}><label for="eLaunch">Planned launch</label><input id="eLaunch" type="date" value="${isoDate(s.launch || nextWorkday(daysFrom(45)))}"></div>
     <div class="field full" id="eReasonF" hidden><label for="eReason">Why is it paused? <span class="sub">(optional, goes in the timeline)</span></label><input id="eReason" placeholder="e.g. Site rebuild in progress, client on hold"></div>`;
 }
@@ -1290,7 +1307,7 @@ function setEditStatus(btn) {
   document.querySelectorAll('#eStatus button').forEach(b => b.classList.toggle('on', b === btn));
   const v = btn.dataset.v, s = document.getElementById('eStatus');
   s.closest('.field').classList.remove('bad'); s.closest('.field').querySelector('.err')?.remove();
-  document.getElementById('ePhaseF').hidden = document.getElementById('eLaunchF').hidden = v !== 'building';
+  document.getElementById('ePhaseF').hidden = document.getElementById('eLaunchF').hidden = document.getElementById('eDevF').hidden = v !== 'building';
   document.getElementById('eReasonF').hidden = v !== 'paused';
 }
 // Edit an existing client: contact details, website, team, fees, contract and status.
@@ -1354,6 +1371,7 @@ function saveEdit(id) {
   } else if (!url && want === 'live') s.status = before;
   if (want === 'building') {
     set('phase', s.phase, v('ePhase'), () => s.phase = v('ePhase'));
+    set('developer', s.owners.dev, +v('eDev'), () => s.owners.dev = +v('eDev'));
     set('launch date', s.launch ? isoDate(s.launch) : '', v('eLaunch'), () => s.launch = v('eLaunch') ? new Date(v('eLaunch') + 'T09:00') : null);
   }
   const reason = want === 'paused' && changed.includes('status') ? v('eReason') : '';
@@ -1374,7 +1392,7 @@ function buildSite(o) {
     base: 800, last_ms: null, code: null, checked: null, error: null, down_since: null, failures: 0, ssl: null, issuer: null,
     seo: 'not_reviewed', contact: o.contact || null, phone: o.phone || null, email: o.email || null, notes: o.notes || '', uptime: null, services: o.services,
     launch: o.launch || null, phase: st === 'dev' ? (o.phase || 'Planning') : null, staging: o.staging ? (/^https?:\/\//.test(o.staging) ? o.staging : 'https://' + o.staging) : null,
-    owners: { am: o.am || byTeam('am')[0].id, design: o.web || byTeam('design')[0].id, seo: byTeam('seo')[0].id, ads: byTeam('ads')[0].id, social: byTeam('social')[0].id },
+    owners: { am: o.am || byTeam('am')[0].id, design: o.web || byTeam('design')[0].id, seo: byTeam('seo')[0].id, ads: byTeam('ads')[0].id, social: byTeam('social')[0].id, dev: st === 'dev' ? (o.dev || byTeam('dev')[0].id) : (o.dev || null) },
     fees: o.fees,
     seoData: { clicks: 0, clicksPrev: 0, impressions: 0, pos: 0, posPrev: 0, top10: 0, indexable: true, sitemap: true, metaMissing: 0 },
     adsData: { budget: 1000, spent: 0, conv: 0, convPrev: 0, tag: true, disapproved: 0 },
@@ -1390,11 +1408,11 @@ const phasePct = s => Math.round(PHASES.indexOf(s.phase) / (PHASES.length - 1) *
 const openTasks = s => TASKS.filter(t => t.siteId === s.id && t.status !== 'done').length;
 function setPhase(id, v) { const s = sites.find(x => x.id === id); s.phase = v; toast(`${s.name}: ${v}`, 'Demo only: not saved.'); render(); }
 let devSort = { k: 'launch', dir: 1 };
-const DEV_SORT = { name: s => s.name.toLowerCase(), phase: s => PHASES.indexOf(s.phase), launch: s => s.launch ? +s.launch : null, services: s => s.services.length, manager: s => member(s.owners.am).name, web: s => member(s.owners.design).name, tasks: s => openTasks(s) };
+const DEV_SORT = { name: s => s.name.toLowerCase(), phase: s => PHASES.indexOf(s.phase), launch: s => s.launch ? +s.launch : null, services: s => s.services.length, manager: s => member(s.owners.am).name, web: s => member(s.owners.design).name, dev: s => s.owners.dev ? member(s.owners.dev).name : null, tasks: s => openTasks(s) };
 function setDevSort(k) { devSort = nextSort(devSort, k, { phase: -1, tasks: -1, services: -1 }); render(); }
 const launchCell = s => { if (!s.launch) return '<span class="sub">Not set</span>'; const d = daysTo(s.launch); return `${date(s.launch)}<div class="${d < 0 ? 'c-down' : d <= 7 ? 'c-warn' : 'sub'}">${d < 0 ? `${-d} day${d < -1 ? 's' : ''} late` : d === 0 ? 'Today' : `in ${d} day${d === 1 ? '' : 's'}`}</div>`; };
-const progressBar = s => `<div style="display:flex;align-items:center;gap:8px;min-width:130px"><div class="bar" style="flex:1;margin:0"><div class="fill" style="width:${phasePct(s)}%;background:var(--accent)"></div></div><span class="sub">${phasePct(s)}%</span></div>`;
-const phaseSelect = s => `<select class="st-sel" onclick="event.stopPropagation()" onchange="setPhase(${s.id}, this.value)">${PHASES.map(p => `<option ${s.phase === p ? 'selected' : ''}>${p}</option>`).join('')}</select>`;
+const progressBar = s => `<div style="display:flex;align-items:center;gap:8px;min-width:96px"><div class="bar" style="flex:1;margin:0"><div class="fill" style="width:${phasePct(s)}%;background:var(--accent)"></div></div><span class="sub">${phasePct(s)}%</span></div>`;
+const phaseSelect = s => `<select class="st-sel" style="max-width:130px" onclick="event.stopPropagation()" onchange="setPhase(${s.id}, this.value)">${PHASES.map(p => `<option ${s.phase === p ? 'selected' : ''}>${p}</option>`).join('')}</select>`;
 
 function viewDev() {
   const all = sites.filter(x => x.status === 'building'), list = sortList(all, DEV_SORT[devSort.k], devSort.dir);
@@ -1405,13 +1423,13 @@ function viewDev() {
   <div class="card list-card">
     <div class="card-head"><div><h2>Websites in development</h2><p>New builds before launch. Uptime and SSL checks start when a site is marked as launched, and it moves to Live Sites.</p></div>
       <div class="chips"><span class="sub">${all.length} project${all.length === 1 ? '' : 's'}${soon ? ` · <span class="c-warn">${soon} launching in 14 days</span>` : ''}${late ? ` · <span class="c-down">${late} late</span>` : ''}</span></div></div>
-    <div class="table-wrap"><table><thead><tr>${thSort('Project', 'name', devSort, 'setDevSort')}${thSort('Phase', 'phase', devSort, 'setDevSort')}<th>Progress</th>${thSort('Launch', 'launch', devSort, 'setDevSort')}${thSort('Services', 'services', devSort, 'setDevSort')}${thSort('Manager', 'manager', devSort, 'setDevSort')}${thSort('Website admin', 'web', devSort, 'setDevSort')}${thSort('Open tasks', 'tasks', devSort, 'setDevSort', 'num')}<th></th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr>${thSort('Project', 'name', devSort, 'setDevSort')}${thSort('Phase', 'phase', devSort, 'setDevSort')}<th>Progress</th>${thSort('Launch', 'launch', devSort, 'setDevSort')}${thSort('Services', 'services', devSort, 'setDevSort')}${thSort('Developer', 'dev', devSort, 'setDevSort')}<th title="Client manager · Website admin">Team</th>${thSort('Tasks', 'tasks', devSort, 'setDevSort', 'num')}<th></th></tr></thead><tbody>
     ${list.map(x => `<tr class="click" onclick="location.hash='site/${x.id}'">
       <td class="wrap"><b>${esc(x.name)}</b><div class="sub">${esc(host(x.url) || '')}${x.staging ? ` · <a class="ext" href="${esc(x.staging)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">staging ↗</a>` : ''}</div></td>
       <td>${phaseSelect(x)}</td><td>${progressBar(x)}</td><td>${launchCell(x)}</td><td>${svcPills(x)}</td>
-      <td>${av(x.owners.am)}</td><td>${av(x.owners.design)}</td>
+      <td class="nw">${x.owners.dev ? `${av(x.owners.dev)}` : '<span class="sub">–</span>'}</td><td class="nw">${av(x.owners.am)} ${av(x.owners.design)}</td>
       <td class="num">${openTasks(x) || '<span class="sub">0</span>'}</td>
-      <td><button class="iconbtn" onclick="event.stopPropagation();launchSite(${x.id})" title="Mark as launched">🚀 Launch</button></td></tr>`).join('') || '<tr><td colspan="9" class="sub" style="text-align:center;padding:40px">No websites in development.</td></tr>'}
+      <td><button class="iconbtn" onclick="event.stopPropagation();launchSite(${x.id})" title="Mark as launched">🚀</button></td></tr>`).join('') || '<tr><td colspan="9" class="sub" style="text-align:center;padding:40px">No websites in development.</td></tr>'}
     </tbody></table></div>
   </div>`;
 }
@@ -1538,7 +1556,8 @@ function viewSite(id, params) {
   </div></div></div>`;
 
   const accLocked = `<div class="card"><div class="card-head"><div><h2>Client details</h2></div></div><div class="card-body sub">🔒 Contact details, fees, contract and calls for this client are only visible to ${ACCESS_NAMES}.</div></div>`;
-  const crew = ['am', 'design', ...SVC_KEYS.filter(k => k !== 'design')].filter(t => covers(s, t)).map(t => { const u = member(s.owners[t]); return `<div>${av(u.id)}<span><b>${esc(u.name)}</b><div class="sub">${t === 'am' ? 'Client manager' : t === 'design' ? 'Website care' : SERVICES[t].label}</div></span></div>`; }).join('');
+  const crew = ['am', 'design', ...SVC_KEYS.filter(k => k !== 'design')].filter(t => covers(s, t)).map(t => { const u = member(s.owners[t]); return `<div>${av(u.id)}<span><b>${esc(u.name)}</b><div class="sub">${t === 'am' ? 'Client manager' : t === 'design' ? 'Website care' : SERVICES[t].label}</div></span></div>`; }).join('')
+    + (s.owners.dev ? (u => `<div>${av(u.id)}<span><b>${esc(u.name)}</b><div class="sub">Developer · no login</div></span></div>`)(member(s.owners.dev)) : '');
   const panels = [web, seoP, adsP, socP].filter(Boolean);
   const tl = timelineOf(s).filter(e => clientOK() || !e.private);
   return `
@@ -1594,33 +1613,34 @@ function viewSite(id, params) {
 }
 
 let teamSort = { k: 'name', dir: 1 };
-const TEAM_SORT = { name: r => r.u.name, job: r => JOB[r.u.team], clients: r => r.cl.length, open: r => r.mi.filter(i => i.sev === 'critical').length * 1000 + r.mi.filter(i => i.sev === 'warning').length, tasks: r => r.tasks, fees: r => r.fees, access: r => r.u.role };
+const TEAM_SORT = { name: r => (r.u.team === 'dev' ? 'zzz ' : '') + r.u.name, job: r => JOB[r.u.team], clients: r => r.cl.length, open: r => r.mi.filter(i => i.sev === 'critical').length * 1000 + r.mi.filter(i => i.sev === 'warning').length, tasks: r => r.tasks, fees: r => r.fees, access: r => r.u.role };
 function setTeamSort(k) { teamSort = nextSort(teamSort, k, { clients: -1, open: -1, tasks: -1, fees: -1 }); render(); }
 function viewTeam() {
   const iss = allIssues();
   return `
   <div class="crumbs">Team › List</div>
-  <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, what they work on, access (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
+  <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, what they work on, and access: Admin, Staff, or No login (developers, who only get tasks by email).')">New user</button></div></div>
   <div class="card"><div class="table-wrap"><table><thead><tr>${thSort('Name', 'name', teamSort, 'setTeamSort')}${thSort('Works on', 'job', teamSort, 'setTeamSort')}${thSort('Clients', 'clients', teamSort, 'setTeamSort', 'num')}${thSort('Open items', 'open', teamSort, 'setTeamSort')}${thSort('Open tasks', 'tasks', teamSort, 'setTeamSort', 'num')}${clientOK() ? thSort('Fees looked after', 'fees', teamSort, 'setTeamSort', 'num') : ''}${thSort('Access', 'access', teamSort, 'setTeamSort')}<th>Alerts</th></tr></thead><tbody>
   ${sortList(TEAM.map(u => {
-    const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id);
+    const cl = u.team === 'dev' ? sites.filter(s => s.owners.dev === u.id && s.status === 'building') : sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id);
     const fees = cl.reduce((a, s) => a + ((u.team === 'am' || seesAll(u)) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
     return { u, cl, mi, fees, name: u.name, tasks: TASKS.filter(t => t.to === u.id && t.status !== 'done').length };
   }), TEAM_SORT[teamSort.k], teamSort.dir).map(({ u, cl, mi, fees, tasks }) => {
     const c = sev => mi.filter(i => i.sev === sev).length;
     return `<tr><td><div style="display:flex;gap:10px;align-items:center">${av(u.id)}<div><b>${esc(u.name)}</b><div class="sub">${esc(u.email)}</div></div></div></td>
     <td><span class="svc svc-${seesAll(u) ? 'am' : u.team}">${JOB[u.team]}</span></td>
-    <td class="num">${seesAll(u) ? 'All ' : ''}${cl.length}</td>
-    <td>${c('critical') ? `<span class="c-down"><b>${c('critical')}</b> urgent</span> · ` : ''}${c('warning')} this week · <span class="sub">${c('info')} later</span></td>
+    <td class="num">${seesAll(u) ? 'All ' : ''}${cl.length}${u.team === 'dev' ? ' <span class="sub">builds</span>' : ''}</td>
+    <td>${u.noLogin ? '<span class="sub">–</span>' : `${c('critical') ? `<span class="c-down"><b>${c('critical')}</b> urgent</span> · ` : ''}${c('warning')} this week · <span class="sub">${c('info')} later</span>`}</td>
     <td class="num">${tasks ? `<a class="ext" href="#tasks" onclick="taskWho=${u.id};taskFilter='open'">${tasks}</a>` : '<span class="sub">0</span>'}</td>
-    ${clientOK() ? `<td class="num">${money(fees)}/mo</td>` : ''}
-    <td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
+    ${clientOK() ? `<td class="num">${u.noLogin ? '<span class="sub">–</span>' : money(fees) + '/mo'}</td>` : ''}
+    <td>${u.noLogin ? '<span class="badge b-paused" title="Cannot sign in to this dashboard">🚫 No login</span>' : `<span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span>`}</td>
     <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td></tr>`; }).join('')}
   </tbody></table></div></div>
   <div class="card"><div class="card-body sub">
     Every client has a <b style="color:var(--text)">client manager</b>, a <b style="color:var(--text)">website admin</b> for website care, and a lead for each other service they buy. The <b style="color:var(--text)">administrator</b> and <b style="color:var(--text)">project manager</b> see every client. Items in Needs attention go to that person.<br><br>
     <b style="color:var(--text)">Admin</b>: everything, including users, fees and deleting sites. &nbsp;
-    <b style="color:var(--text)">Staff</b>: view clients, edit SEO and notes, run checks. Only admins see this page.<br><br>🔒 <b style="color:var(--text)">Client details</b> (contacts, fees, contracts, calls and client emails) are only visible to ${ACCESS_NAMES}.
+    <b style="color:var(--text)">Staff</b>: view clients, edit SEO and notes, run checks. Only admins see this page.<br>
+    <b style="color:var(--text)">Developers</b> (India team): build new websites in Dev Sites. They <b style="color:var(--text)">can't sign in</b> to this dashboard and never see client details. Tasks assigned to them are emailed with any attachments, and their replies come back to whoever assigned the task.<br><br>🔒 <b style="color:var(--text)">Client details</b> (contacts, fees, contracts, calls and client emails) are only visible to ${ACCESS_NAMES}.
   </div></div>`;
 }
 
