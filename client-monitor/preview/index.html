@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Client Website Monitor · Digital Movement</title>
-<meta name="claude:search" content="Clickable mock-up of an internal website-monitoring dashboard for a web agency, with demo data. It opens straight on the list of client sites under a large header search, with summary numbers, a status board of coloured site chips and the slowest sites in a collapsed overview; each client is tagged with the services it uses (Website Design, SEO, Google Ads, Socials), which can be filtered and searched; other views show per-site check history, the team and alert email previews. Like an uptime monitor or air-traffic-control board for websites.">
+<meta name="claude:search" content="Clickable mock-up of an internal client dashboard for a web agency, with demo data. It opens on a Needs attention list for every team (website, SEO, Google Ads, socials, account managers), with each item's owner and age, above the list of client sites with red, amber or green health lights. A Viewing as switch shows one person's clients and to-dos. Each client page has uptime and SSL, plus panels for website care, Search Console numbers, ad spend against budget, social posting, fees and renewals, and a notes timeline. A collapsed overview shows monthly fees, fees at risk, a status board and the slowest sites. Like an agency account-health or client-success board.">
 <style>
   :root {
     --bg: #f8fafc; --card: #fff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
@@ -171,11 +171,67 @@
   .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
   .tabs button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 6px 12px; }
   .tabs button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .grid + .grid { margin-top: 20px; }
+  .list-card th, .list-card td { padding-left: 13px; padding-right: 13px; }
+  .viewas { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .viewas select { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13.5px; color: var(--text); background: #fff; max-width: 250px; }
+  .mini-av { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--primary); flex: none; letter-spacing: .02em; }
+  .svc-am { color: var(--primary); background: var(--primary-soft); border-color: #ddd0ee; }
+  .chips { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .fchip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: #334155; }
+  .fchip:hover { border-color: var(--accent); }
+  .fchip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .fchip b { font-weight: 700; margin-left: 5px; }
+  .issue { display: flex; align-items: center; gap: 14px; padding: 11px 24px; border-bottom: 1px solid #f1f5f9; }
+  .issue.click { cursor: pointer; }
+  .issue.click:hover { background: #f8fafc; }
+  .issue .sv { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .sv-critical { background: var(--down); } .sv-warning { background: var(--warn); } .sv-info { background: #94a3b8; }
+  .issue .it { flex: 1; min-width: 0; }
+  .issue .it .tt { font-weight: 600; }
+  .issue .it .cn { color: var(--muted); }
+  .issue .it .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .issue .tp { flex: none; width: 76px; }
+  .issue .age { width: 64px; text-align: right; color: var(--muted); font-size: 12.5px; flex: none; }
+  .attn-foot { padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .empty-ok { padding: 22px 24px; color: var(--up-text); font-weight: 500; }
+  .linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0; }
+  .hl { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .hl i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+  .hl-red i { background: var(--down); box-shadow: 0 0 0 3px rgba(225,29,72,.18); } .hl-amber i { background: var(--warn); } .hl-green i { background: var(--up); } .hl-gray i { background: #cbd5e1; }
+  .hl-red { color: var(--down-text); } .hl-amber { color: var(--warn-text); } .hl-green { color: var(--up-text); } .hl-gray { color: var(--muted); }
+  .page-head .hl { font-size: 14px; padding: 4px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--border); }
+  .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-src { font-size: 11.5px; color: var(--faint); margin-left: auto; text-align: right; }
+  .card-head p.owner { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .metric .mv { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+  .metric .ml { font-size: 12.5px; color: var(--muted); }
+  .metric > span { font-size: 12.5px; font-weight: 600; }
+  .trend-up { color: var(--up-text); } .trend-down { color: var(--down-text); }
+  .checks { list-style: none; margin: 0; padding: 0; }
+  .checks li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; gap: 12px; }
+  .checks li:last-child { border-bottom: 0; }
+  .bar { height: 10px; border-radius: 99px; background: #f1f5f9; position: relative; margin: 10px 0 6px; }
+  .bar .fill { height: 100%; border-radius: 99px; }
+  .bar .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); border-radius: 1px; }
+  .team-list { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #f1f5f9; }
+  .team-list > div { display: flex; align-items: center; gap: 8px; }
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl li { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+  .tl li:last-child { border-bottom: 0; }
+  .tl .ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--gray-soft); flex: none; font-size: 14px; }
+  .tl .ic.alert { background: var(--down-soft); color: var(--down-text); }
+  .tl .ic.call, .tl .ic.email, .tl .ic.meeting { background: var(--primary-soft); color: var(--primary); }
+  .note-form { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .note-form textarea { flex: 1; min-width: 220px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; resize: vertical; min-height: 40px; }
+  .note-form select { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; background: #fff; }
+  @media (max-width: 1100px) { .panels { grid-template-columns: 1fr; } }
   @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, 1fr); } .kv { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 800px) {
     .shell { flex-direction: column; } nav.side { width: auto; display: flex; gap: 4px; padding: 10px 12px; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--border); }
     nav.side a { margin: 0; white-space: nowrap; padding: 7px 10px; } nav.side .sep { display: none; }
-    main { padding: 20px 14px; } header.top { height: auto; flex-wrap: wrap; padding: 12px 14px; gap: 10px; } .brand { width: auto; } .search { order: 3; flex-basis: 100%; } .search-box { height: 54px; } .search-box input { font-size: 17px; } .search-box kbd, .results .keys { display: none; } .avatar { width: 34px; height: 34px; } .stats { gap: 12px; } .stat { padding: 16px; } .kv { grid-template-columns: 1fr 1fr; }
+    main { padding: 20px 14px; } header.top { height: auto; flex-wrap: wrap; padding: 12px 14px; gap: 10px; } .brand { width: auto; } .search { order: 3; flex-basis: 100%; } .search-box { height: 54px; } .search-box input { font-size: 17px; } .search-box kbd, .results .keys { display: none; } .avatar { width: 34px; height: 34px; } .stats { gap: 12px; } .stat { padding: 16px; } .kv { grid-template-columns: 1fr 1fr; } .viewas > span { display: none; } .viewas select { max-width: 170px; } .issue { flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; } .issue .it { flex-basis: calc(100% - 30px); } .issue .tp { width: auto; margin-left: 24px; } .metrics { grid-template-columns: 1fr 1fr; } .chips { margin-left: 0; }
   }
 </style>
 </head>
@@ -188,12 +244,15 @@
   <div class="search" id="search">
     <label class="search-box">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="gq" type="search" autocomplete="off" spellcheck="false" placeholder="Search 65 clients: name, URL, contact, phone or service" aria-label="Search client websites">
+      <input id="gq" type="search" autocomplete="off" spellcheck="false" placeholder="Search clients, URLs, contacts or team" aria-label="Search client websites">
       <kbd id="kbdHint">Press /</kbd>
     </label>
     <div class="results" id="results" role="listbox"></div>
   </div>
-  <div class="head-right"><div class="avatar" title="Demo Admin">DA</div></div>
+  <div class="head-right">
+    <label class="viewas" title="Demo: in the real app everyone logs in and sees their own clients first"><span>Viewing as</span><select id="viewer" onchange="setViewer(+this.value)"></select></label>
+    <div class="avatar" id="avatar" title="Demo Admin">DA</div>
+  </div>
 </header>
 <div class="shell">
   <nav class="side" id="nav">
@@ -261,12 +320,65 @@ Object.assign(byName('Custom 44'), { contact: 'Jordan Lee', phone: '0400 123 456
 Object.assign(byName('Carindale Medical'), { contact: 'Practice Manager', phone: '07 3000 0000' });
 Object.assign(byName('Hybrid Haus'), { contact: 'Sam Nguyen', phone: '0411 222 333', notes: 'Hosted on client’s own VPS.' });
 
+// ---------------------------------------------------------------------------
+// The team, who looks after each client, and the numbers each service reports.
+// In the real app these come from Search Console, Google Ads, Meta, the host
+// and the billing system; here they are made up.
+// ---------------------------------------------------------------------------
+const TEAMS = { design: 'Website', seo: 'SEO', ads: 'Ads', social: 'Socials', am: 'Account' };
+const JOB = { director: 'Director', am: 'Account manager', design: 'Web developer', seo: 'SEO specialist', ads: 'Google Ads specialist', social: 'Social media manager' };
 const TEAM = [
-  { name: 'Demo Admin', email: 'admin@ouragency.com.au', role: 'admin', alerts: true },
-  { name: 'Alex Rivera', email: 'alex@ouragency.com.au', role: 'admin', alerts: true },
-  { name: 'Mia Santos', email: 'mia@ouragency.com.au', role: 'staff', alerts: true },
-  { name: 'Ben Carter', email: 'ben@ouragency.com.au', role: 'staff', alerts: false },
+  { id: 1, name: 'Demo Admin', email: 'admin@ouragency.com.au', role: 'admin', team: 'director', alerts: true },
+  { id: 2, name: 'Alex Rivera', email: 'alex@ouragency.com.au', role: 'admin', team: 'am', alerts: true },
+  { id: 3, name: 'Jess Kim', email: 'jess@ouragency.com.au', role: 'staff', team: 'am', alerts: true },
+  { id: 4, name: 'Mia Santos', email: 'mia@ouragency.com.au', role: 'staff', team: 'seo', alerts: true },
+  { id: 5, name: 'Ravi Patel', email: 'ravi@ouragency.com.au', role: 'staff', team: 'seo', alerts: false },
+  { id: 6, name: 'Ben Carter', email: 'ben@ouragency.com.au', role: 'staff', team: 'ads', alerts: false },
+  { id: 7, name: 'Priya Shah', email: 'priya@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
+  { id: 8, name: 'Tom Walsh', email: 'tom@ouragency.com.au', role: 'staff', team: 'design', alerts: true },
 ];
+const AV_COLORS = ['#321f4f', '#d81e78', '#7c3aed', '#0f766e', '#ea580c', '#2563eb', '#b45309', '#be185d'];
+const member = id => TEAM.find(u => u.id === id);
+const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+const DAY = 864e5, daysAgo = d => new Date(+NOW - d * DAY), daysFrom = d => new Date(+NOW + d * DAY);
+const DOM = NOW.getDate(), DIM = new Date(NOW.getFullYear(), NOW.getMonth() + 1, 0).getDate();
+let seed2 = 11;
+const R = () => (seed2 = (seed2 * 16807) % 2147483647) / 2147483647;
+const rb = (a, b) => Math.round(a + R() * (b - a));
+const FEE = { design: [100, 250], seo: [600, 1500], ads: [400, 900], social: [350, 800] };
+const byTeam = t => TEAM.filter(u => u.team === t);
+sites.forEach((s, i) => {
+  const pick = t => { const l = byTeam(t); return l[i % l.length].id; };
+  s.owners = { am: pick('am'), design: pick('design'), seo: pick('seo'), ads: pick('ads'), social: pick('social') };
+  s.fees = Object.fromEntries(SVC_KEYS.map(k => [k, Math.round(rb(...FEE[k]) / 50) * 50]));
+  const clicks = rb(60, 900);
+  s.seoData = { clicks, clicksPrev: Math.round(clicks * (0.85 + R() * 0.3)), impressions: clicks * rb(18, 45), pos: +(4 + R() * 20).toFixed(1), top10: rb(3, 40), indexable: true, sitemap: R() > .08, metaMissing: R() < .3 ? rb(2, 14) : 0 };
+  s.seoData.posPrev = +(s.seoData.pos + (R() - .4) * 3).toFixed(1);
+  const budget = rb(6, 40) * 50;
+  s.adsData = { budget, spent: Math.round(budget * DOM / DIM * (0.85 + R() * 0.25)), conv: rb(3, 60), tag: true, disapproved: R() < .1 ? rb(1, 3) : 0 };
+  s.adsData.convPrev = Math.round(s.adsData.conv * (0.75 + R() * 0.5));
+  const plan = [8, 12, 12, 16][i % 4];
+  s.socialData = { lastPost: rb(0, 8), plan, posts: Math.min(plan, Math.round(plan * DOM / DIM * (0.85 + R() * 0.35))), followers: rb(300, 9000), followersDelta: rb(-15, 160) };
+  s.web = { plugins: R() < .08 ? rb(8, 14) : rb(0, 4), core: R() > .12, backup: R() < .05 ? rb(9, 20) : rb(0, 1), form: true, domain: daysFrom(rb(45, 700)), hosting: daysFrom(rb(35, 360)) };
+  s.account = { lastContact: daysAgo(rb(2, 40)), renewal: daysFrom(rb(35, 330)), reportSent: DOM <= 5 || R() > .1, since: daysAgo(rb(150, 1800)) };
+});
+// A few clients with something worth showing.
+const addSvc = (n, ...ks) => { const s = byName(n); ks.forEach(k => s.services.includes(k) || s.services.push(k)); return s; };
+addSvc('TasTow', 'ads');                                          // down while ads are running
+addSvc('Saltvu Builders', 'seo').seoData.indexable = false;       // noindex left on after a redesign
+addSvc('Elite Renewables', 'ads').adsData.tag = false;            // conversion tag missing
+Object.assign(addSvc('Diamond Blinds', 'seo').seoData, { clicks: 212, clicksPrev: 341 });
+addSvc('MW Homes', 'social').socialData.lastPost = 19;
+Object.assign(addSvc('Sydney Plumb Jobs', 'ads').adsData, { budget: 1500, spent: Math.round(1500 * DOM / DIM * 1.38) });
+byName('Apex Aesthetics').web.domain = daysFrom(9);
+byName('Picture Perfect Products').account.lastContact = daysAgo(74);
+byName('Carindale Medical').account.renewal = daysFrom(18);
+byName('Monarc Developments').web.form = false;
+byName('Hybrid Haus').web.backup = 12;
+Object.assign(byName('Custom 44').web, { plugins: 1, core: true, backup: 0, form: true });
+byName('Custom 44').account.reportSent = true;
+byName('Custom 44').seoData.metaMissing = 0;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -296,9 +408,107 @@ function toggleService(id, k) {
   toast(`${s.name}: ${SERVICES[k].label} ${s.services.includes(k) ? 'added' : 'removed'}`, 'Demo only: the real app saves this to the client record.');
   render();
 }
-const problemsFirst = arr => [...arr].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.name.localeCompare(b.name));
+const problemsFirst = arr => { const h = new Map(arr.map(s => [s, HORDER[health(s)]])); return [...arr].sort((a, b) => ORDER[a.status] - ORDER[b.status] || h.get(a) - h.get(b) || a.name.localeCompare(b.name)); };
 const count = st => sites.filter(s => s.status === st).length;
 const monitored = () => sites.filter(s => s.active && s.url);
+
+// ---------------------------------------------------------------------------
+// Needs attention: one list of to-dos across every team, each with an owner.
+// ---------------------------------------------------------------------------
+const SEV = { critical: 0, warning: 1, info: 2 };
+const SEV_LABEL = { critical: 'Urgent', warning: 'This week', info: 'When you can' };
+const HEALTH_LABEL = { red: 'Urgent', amber: 'Needs work this week', green: 'All good', gray: 'Paused' };
+const HORDER = { red: 0, amber: 1, green: 2, gray: 3 };
+const daysTo = d => Math.floor((d - NOW) / DAY);
+const daysSince = d => Math.max(0, Math.floor((Date.now() - d) / DAY));
+const span = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`; };
+const ago = d => (Date.now() - d) < 60000 ? 'just now' : span(d) + ' ago';
+const money = n => '$' + fmt(Math.round(n));
+const monthly = s => s.services.reduce((a, k) => a + s.fees[k], 0);
+const opened = (s, key) => daysAgo(1.3 + [...key].reduce((a, c) => a + c.charCodeAt(0), s.id * 7) % 9);
+const covers = (s, t) => t === 'am' || (t === 'design' ? !!s.url : s.services.includes(t));
+const owns = (uid, s) => member(uid).team === 'director' || ['am', ...SVC_KEYS].some(t => s.owners[t] === uid && covers(s, t));
+const av = id => { const u = member(id); return u ? `<span class="mini-av" style="background:${AV_COLORS[(u.id - 1) % AV_COLORS.length]}" title="${esc(u.name)} · ${JOB[u.team]}">${initials(u.name)}</span>` : ''; };
+
+function issuesFor(s) {
+  const out = [], has = k => s.services.includes(k);
+  const add = (sev, team, key, title, detail, since) => out.push({ s, sev, team, key, title, detail, since: since || opened(s, key), owner: s.owners[team] });
+  if (!s.active) return out;
+  if (s.url) {
+    if (s.status === 'down') add('critical', 'design', 'down', 'Website is down', s.error, s.down_since);
+    if (s.status === 'down' && has('ads')) add('critical', 'ads', 'ads-down', 'Ads are sending people to a site that is down', 'Pause the campaigns until it is back up, or the budget is wasted.', s.down_since);
+    if (s.ssl_error) add('warning', 'design', 'ssl', 'No SSL certificate', s.ssl_error + '. Browsers show “Not secure”.');
+    else if (sslSoon(s)) add(daysLeft(s) <= 7 ? 'critical' : 'warning', 'design', 'ssl', `SSL certificate expires in ${daysLeft(s)} days`, `Expires ${date(s.ssl)}. Check auto-renew with the host.`);
+    const dd = daysTo(s.web.domain);
+    if (dd <= 30) add(dd <= 14 ? 'critical' : 'warning', 'design', 'domain', `Domain expires in ${dd} days`, `${host(s.url).split('/')[0]} renews ${date(s.web.domain)}. Confirm who pays for it.`);
+    if (!s.web.form) add('critical', 'design', 'form', 'Contact form test failed', 'The weekly test enquiry did not arrive. Leads may be getting lost.');
+    if (s.web.backup > 7) add('warning', 'design', 'backup', `No backup for ${s.web.backup} days`, 'Nightly backups have stopped. Check the backup plugin or host.', daysAgo(s.web.backup));
+    if (s.web.plugins >= 8) add('info', 'design', 'plugins', `${s.web.plugins} plugin updates waiting`, 'Run them after a backup and check the site.');
+    if (s.status === 'up' && s.base >= SLOW_MS) add('info', 'design', 'slow', 'Website is slow', `Pages take about ${fmt(s.base)} ms to respond. Slow sites lose enquiries and rankings.`);
+  }
+  if (has('seo') && s.url) {
+    const d = s.seoData, drop = 1 - d.clicks / d.clicksPrev;
+    if (!d.indexable) add('critical', 'seo', 'noindex', 'Site is hidden from Google (noindex)', 'The homepage has a noindex tag, often left on after a redesign.');
+    if (drop >= .25) add('warning', 'seo', 'traffic', `Clicks from Google down ${Math.round(drop * 100)}%`, `${fmt(d.clicks)} clicks in the last 28 days, down from ${fmt(d.clicksPrev)}.`);
+    if (!d.sitemap) add('warning', 'seo', 'sitemap', 'Sitemap missing', '/sitemap.xml returns 404, so Google finds new pages slowly.');
+    if (d.metaMissing >= 8) add('info', 'seo', 'meta', `${d.metaMissing} pages have no meta description`, 'Google writes its own snippet for these pages.');
+  }
+  if (has('ads')) {
+    const a = s.adsData, pace = a.spent / (a.budget * DOM / DIM);
+    if (!a.tag) add('critical', 'ads', 'tag', 'Conversion tracking is missing', 'The Google tag was not found on the site, so leads are not being counted.');
+    if (a.disapproved) add('warning', 'ads', 'disapproved', `${a.disapproved} ad${a.disapproved > 1 ? 's' : ''} disapproved`, 'Fix and resubmit in Google Ads.');
+    if (pace >= 1.15) add('warning', 'ads', 'pace', `Overspending: ${Math.round(pace * 100)}% of planned pace`, `${money(a.spent)} spent of a ${money(a.budget)} monthly budget on day ${DOM} of ${DIM}.`);
+  }
+  if (has('social')) {
+    const d = s.socialData;
+    if (d.lastPost >= 14) add('warning', 'social', 'quiet', `No post in ${d.lastPost} days`, 'The page looks inactive to anyone who checks it.', daysAgo(d.lastPost - 7));
+    else if (d.posts < Math.floor(d.plan * DOM / DIM * 0.8)) add('info', 'social', 'behind', `Behind plan: ${d.posts} of ${d.plan} posts this month`, 'Schedule the rest of the month.');
+  }
+  const lc = daysSince(s.account.lastContact), rn = daysTo(s.account.renewal);
+  if (lc >= 60) add('warning', 'am', 'contact', `No contact for ${lc} days`, 'Book a check-in call before they wonder what they are paying for.', daysAgo(lc - 60));
+  if (rn <= 30) add('warning', 'am', 'renewal', `Contract renews in ${rn} days`, `${money(monthly(s))} a month across ${s.services.length} service${s.services.length > 1 ? 's' : ''}. Book a review meeting.`);
+  if (!s.account.reportSent) add('warning', 'am', 'report', 'Monthly report not sent', 'Reports are due by the 5th.', daysAgo(Math.max(0, DOM - 5)));
+  return out;
+}
+const allIssues = () => sites.flatMap(issuesFor).sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.since - b.since);
+const health = s => { if (!s.active) return 'gray'; const is = issuesFor(s); return is.some(i => i.sev === 'critical') ? 'red' : is.some(i => i.sev === 'warning') ? 'amber' : 'green'; };
+const healthPill = s => { const h = health(s); return `<span class="hl hl-${h}"><i></i>${HEALTH_LABEL[h]}</span>`; };
+
+// "Viewing as": 0 means everyone (the manager's view).
+let viewer = 0, showAll = false, attnTeam = '', attnAll = false;
+const mine = s => !viewer || owns(viewer, s);
+const myIssue = i => !viewer || member(viewer).team === 'director' || i.owner === viewer;
+function setViewer(id) {
+  viewer = id; showAll = false; attnTeam = ''; attnAll = false;
+  const u = member(id || 1), a = document.getElementById('avatar');
+  document.getElementById('viewer').value = id;
+  a.textContent = initials(u.name); a.title = u.name;
+  if (location.hash.replace(/\?.*/, '') === '#dashboard' || !location.hash) render(); else location.hash = 'dashboard';
+}
+
+const issueRow = (i, withClient = true) => `
+  <div class="issue ${withClient ? 'click' : ''}" ${withClient ? `onclick="location.hash='site/${i.s.id}'"` : ''}>
+    <span class="sv sv-${i.sev}" title="${SEV_LABEL[i.sev]}"></span>
+    <div class="it"><div>${withClient ? `<b>${esc(i.s.name)}</b> <span class="cn">·</span> ` : ''}<span class="tt">${esc(i.title)}</span></div><div class="sub" title="${esc(i.detail)}">${esc(i.detail)}</div></div>
+    <span class="tp"><span class="svc svc-${i.team}">${TEAMS[i.team]}</span></span>
+    ${av(i.owner)}
+    <span class="age" title="Open since ${date(i.since)}">${span(i.since)}</span>
+  </div>`;
+
+function attentionCard() {
+  const all = allIssues().filter(myIssue);
+  const list = all.filter(i => !attnTeam || i.team === attnTeam);
+  const n = sev => all.filter(i => i.sev === sev).length;
+  const chip = (k, l) => `<button class="fchip ${attnTeam === k ? 'on' : ''}" onclick="attnTeam='${k}';attnAll=false;render()">${l}<b>${k ? all.filter(i => i.team === k).length : all.length}</b></button>`;
+  const shown = attnAll ? list : list.slice(0, 5);
+  const who = viewer && member(viewer).team !== 'director' ? `Assigned to ${esc(member(viewer).name)}. ` : 'Every team. ';
+  return `<div class="card attn">
+    <div class="card-head"><div><h2>Needs attention</h2><p>${who}<span class="c-down">■</span> ${n('critical')} urgent &nbsp;<span class="c-warn">■</span> ${n('warning')} this week &nbsp;<span style="color:#94a3b8">■</span> ${n('info')} when you can</p></div>
+      <div class="chips">${chip('', 'All')}${Object.entries(TEAMS).map(([k, l]) => chip(k, l)).join('')}</div></div>
+    ${shown.map(i => issueRow(i)).join('') || `<div class="empty-ok">✓ Nothing needs attention${attnTeam ? ' for ' + TEAMS[attnTeam] : ''}.</div>`}
+    ${list.length > 5 ? `<div class="attn-foot"><span class="sub">Showing ${shown.length} of ${list.length}, most urgent first</span><button class="linkbtn" onclick="attnAll=!attnAll;render()">${attnAll ? 'Show fewer' : `Show all ${list.length}`}</button></div>` : ''}
+  </div>`;
+}
 
 function checkHistory(s) {
   // 7 days of 5-minute checks would be a lot; show one every 30 min for the chart, newest first.
@@ -357,11 +567,23 @@ function viewDashboard(params) {
   const slow = monitored().filter(s => s.status !== 'pending').map(s => ({ s, avg: Math.round(checkHistory(s).filter(h => h.up).reduce((a, h, _, arr) => a + h.ms / arr.length, 0)) }))
     .sort((a, b) => b.avg - a.avg).slice(0, 10);
   const down = count('down');
+  const rev = sites.reduce((a, s) => a + monthly(s), 0);
+  const risky = sites.filter(s => health(s) === 'red' || daysTo(s.account.renewal) <= 30 || daysSince(s.account.lastContact) >= 60);
+  const renew = sites.filter(s => daysTo(s.account.renewal) <= 30);
+  const urgent = allIssues().filter(i => i.sev === 'critical').length;
+  const my = viewer && member(viewer).team !== 'director' && !showAll;
   return `
-  ${sitesList(params, 'dashboard', 'All client websites', 'Problems first. Click a row to open the site.')}
+  ${attentionCard()}
+  ${sitesList(params, 'dashboard', my ? 'My clients' : 'All client websites', my ? `Clients where ${esc(member(viewer).name)} is on the team. Problems first.` : 'Problems first. Click a row to open the client.')}
   <details class="overview" id="overview" ${overviewOpen ? 'open' : ''} ontoggle="overviewOpen = this.open">
-    <summary>Overview <span class="sub">numbers, status board and slowest sites</span></summary>
+    <summary>Overview <span class="sub">fees, numbers, status board and slowest sites</span></summary>
     <div class="ov">
+  <div class="grid stats">
+    ${stat('Monthly fees', '$', money(rev), `${sites.length} clients · average ${money(rev / sites.length)}`, 'c-muted', '#dashboard')}
+    ${stat('Fees at risk', '⚑', money(risky.reduce((a, s) => a + monthly(s), 0)), `${risky.length} clients with urgent issues, no contact in 60 days or renewing soon`, risky.length ? 'c-down' : 'c-up', '#dashboard?health=red')}
+    ${stat('Renewing in 30 days', '↻', renew.length, renew.map(s => esc(s.name)).join(', ') || 'None', renew.length ? 'c-warn' : 'c-up', '#dashboard')}
+    ${stat('Urgent items', '⚠', urgent, 'Across every team', urgent ? 'c-down' : 'c-up', '#dashboard')}
+  </div>
   <div class="grid stats">
     ${stat('Total sites', '◍', total, `${total - paused - nows} monitored · ${paused} paused · ${nows} no website`)}
     ${stat('Up', '✓', count('up'), 'Responding normally', 'c-up', '#sites?status=up')}
@@ -382,7 +604,7 @@ function viewDashboard(params) {
       <a class="svc-bar" href="#dashboard?svc=${k}" onclick="overviewOpen=false">
         <div class="top"><span class="svc svc-${k}"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label}</span><span class="n">${n}</span></div>
         <div class="track"><div class="fill" style="width:${Math.round(n / sites.length * 100)}%;background:${SERVICES[k].color}"></div></div>
-        <div class="sub" style="margin-top:6px">${Math.round(n / sites.length * 100)}% of clients</div></a>`; }).join('')}</div></div>
+        <div class="sub" style="margin-top:6px">${Math.round(n / sites.length * 100)}% of clients · ${money(uses(k).reduce((a, s) => a + s.fees[k], 0))}/month</div></a>`; }).join('')}</div></div>
   </div>
   <div class="card">
     <div class="card-head"><div><h2>Slowest sites</h2><p>Average response time of successful checks over the last 7 days. A starting point for speed work.</p></div></div>
@@ -405,10 +627,12 @@ function viewSites(params) {
 }
 
 function sitesList(params, base, heading = '', note = '') {
-  const q = (params.get('q') || '').toLowerCase(), st = params.get('status') || '', seo = params.get('seo') || '', svc = params.get('svc') || '', ssl = params.get('ssl') === '1';
-  const rows = problemsFirst(sites).filter(s =>
+  const q = (params.get('q') || '').toLowerCase(), st = params.get('status') || '', seo = params.get('seo') || '', svc = params.get('svc') || '', ssl = params.get('ssl') === '1', hl = params.get('health') || '';
+  const scoped = viewer && member(viewer).team !== 'director';
+  const pool = scoped && !showAll ? sites.filter(mine) : sites;
+  const rows = problemsFirst(pool).filter(s =>
     (!q || [s.name, s.url, s.contact, s.phone].join(' ').toLowerCase().includes(q)) &&
-    (!st || s.status === st) && (!seo || (s.services.includes('seo') && s.seo === seo)) && (!svc || s.services.includes(svc)) && (!ssl || sslSoon(s)));
+    (!st || s.status === st) && (!seo || (s.services.includes('seo') && s.seo === seo)) && (!svc || s.services.includes(svc)) && (!ssl || sslSoon(s)) && (!hl || health(s) === hl));
   const opt = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
   const sslCell = s => {
     if (s.ssl_error) return `<span class="sub" title="${esc(s.ssl_error)}">—</span>`;
@@ -416,31 +640,39 @@ function sitesList(params, base, heading = '', note = '') {
     const d = daysLeft(s);
     return `<span class="${d <= SSL_WARN_DAYS ? 'c-warn' : ''}" title="${d} days left · ${esc(s.issuer)}">${date(s.ssl)}</span>`;
   };
+  const hCell = s => {
+    const h = health(s), is = issuesFor(s), n = is.filter(i => i.sev !== 'info').length;
+    const tip = is.length ? is.map(i => `${SEV_LABEL[i.sev]}: ${i.title}`).join('\n') : HEALTH_LABEL[h];
+    return `<span class="hl hl-${h}" title="${esc(tip)}"><i></i>${n || ''}</span>`;
+  };
+  const mineN = scoped ? sites.filter(mine).length : 0;
   return `
   <div class="card list-card">
     ${heading ? `<div class="card-head"><div><h2>${heading}</h2><p>${note}</p></div></div>` : ''}
     <div class="toolbar">
+      ${scoped ? `<button class="fchip ${showAll ? '' : 'on'}" onclick="showAll=false;render()">My clients<b>${mineN}</b></button><button class="fchip ${showAll ? 'on' : ''}" onclick="showAll=true;render()">All<b>${sites.length}</b></button>` : ''}
       <input id="q" placeholder="Search name, URL or contact" value="${esc(q)}">
+      <select id="fHealth"><option value="">Any health</option>${opt({ red: '● Red: urgent', amber: '● Amber: this week', green: '● Green: all good' }, hl)}</select>
       <select id="fStatus"><option value="">All statuses</option>${opt(LABEL, st)}</select>
       <select id="fSvc"><option value="">All services</option>${opt(Object.fromEntries(SVC_KEYS.map(k => [k, SERVICES[k].label])), svc)}</select>
       <select id="fSeo"><option value="">Any SEO status</option>${opt(SEO_LABEL, seo)}</select>
       <label class="sub"><input type="checkbox" id="fSsl" ${ssl ? 'checked' : ''}> SSL expiring soon</label>
-      <span class="count">${rows.length} of ${sites.length} sites</span>
+      <span class="count">${rows.length} of ${pool.length} clients</span>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Status</th><th>Name</th><th>Website</th><th>Checked</th><th class="num">Response</th><th>SSL expires</th><th>Services</th><th>Contact</th><th></th></tr></thead>
+      <thead><tr><th>Status</th><th title="Red: something urgent. Amber: needs work this week. Green: all good.">Health</th><th>Name</th><th class="num">Response</th><th>SSL expires</th><th>Services</th><th title="Account manager">Manager</th><th>Contact</th><th></th></tr></thead>
       <tbody>${rows.map(s => `
         <tr class="click" onclick="location.hash='site/${s.id}'">
           <td title="${esc(s.status === 'up' ? '' : s.error || '')}">${badge(s.status)}</td>
-          <td class="wrap"><b>${esc(s.name)}</b><div class="sub">${esc(host(s.url) || 'No website yet')}</div></td>
-          <td>${s.url ? `<a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open ${esc(host(s.url))}">↗</a>` : '<span class="sub">–</span>'}</td>
-          <td class="${s.checked ? '' : 'sub'}">${since(s.checked)}</td>
+          <td>${hCell(s)}</td>
+          <td class="wrap"><b>${esc(s.name)}</b><div class="sub">${s.url ? `${esc(host(s.url))} <a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open ${esc(host(s.url))} in a new tab">↗</a>` : 'No website yet'}</div></td>
           <td class="num ${s.last_ms >= SLOW_MS ? 'c-warn' : ''}">${ms(s.last_ms)}</td>
           <td>${sslCell(s)}</td>
           <td>${svcPills(s)}</td>
+          <td>${av(s.owners.am)}</td>
           <td>${s.contact ? `${esc(s.contact)}<div class="sub">${esc(s.phone || s.email || '')}</div>` : '<span class="sub">—</span>'}</td>
           <td>${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
-        </tr>`).join('') || `<tr><td colspan="9" class="sub" style="text-align:center;padding:40px">No sites match.</td></tr>`}
+        </tr>`).join('') || `<tr><td colspan="9" class="sub" style="text-align:center;padding:40px">No clients match.</td></tr>`}
       </tbody></table></div>
   </div>`;
 }
@@ -458,18 +690,109 @@ function spark(h) {
     <div class="sub" style="display:flex;justify-content:space-between"><span>7 days ago</span><span>${slowY > 0 ? '<span class="c-warn">- - slow (3,000 ms)</span>' : ''}</span><span>now</span></div>`;
 }
 
+function timelineOf(s) {
+  if (s._t) return s._t;
+  const t = [], o = s.owners, has = k => s.services.includes(k), add = (when, who, type, text) => t.push({ when, who, type, text });
+  add(s.account.lastContact, o.am, 'call', `Check-in call with ${s.contact || 'the client'}. Happy with progress; asked about plans for next month.`);
+  if (s.account.reportSent && DOM > 3) add(new Date(NOW.getFullYear(), NOW.getMonth(), 3, 10), o.am, 'report', `Monthly report sent for ${new Date(NOW.getFullYear(), NOW.getMonth() - 1, 1).toLocaleDateString('en-AU', { month: 'long' })}.`);
+  if (s.status === 'down') add(s.down_since, 0, 'alert', `Website went down: ${s.error}`);
+  if (s.url) add(daysAgo(3 + s.id % 9), o.design, 'change', 'Updated WordPress plugins and checked the site afterwards.');
+  if (has('seo')) add(daysAgo(2 + s.id % 12), o.seo, 'change', s.id % 2 ? 'Published a new blog post and added internal links to it.' : 'Rewrote the title tags on the service pages.');
+  if (has('ads')) add(daysAgo(1 + s.id % 10), o.ads, 'change', 'Added negative keywords and adjusted bids on the main campaign.');
+  if (has('social')) add(daysAgo(s.socialData.lastPost), o.social, 'post', 'Posted to Facebook and Instagram.');
+  if (s.notes) add(s.account.since, o.am, 'note', s.notes);
+  return (s._t = t.sort((a, b) => b.when - a.when));
+}
+const TL = { note: ['✎', 'Note'], call: ['☎', 'Call'], email: ['✉', 'Email'], meeting: ['◉', 'Meeting'], report: ['▤', 'Report'], change: ['⚙', 'Work done'], post: ['✦', 'Post'], alert: ['⚠', 'Alert'] };
+function addNote(id) {
+  const s = sites.find(x => x.id === id), el = document.getElementById('ntext'), type = document.getElementById('ntype').value, text = el.value.trim();
+  if (!text) return el.focus();
+  timelineOf(s).unshift({ when: new Date(), who: viewer || 1, type, text });
+  if (type !== 'note') s.account.lastContact = new Date();
+  toast('Added to the timeline', (type !== 'note' ? 'Last contact updated. ' : '') + 'Demo only: not saved.');
+  render();
+}
+
 function viewSite(id, params) {
   const s = sites.find(x => x.id === +id);
   if (!s) return '<p>Site not found.</p>';
   const h = checkHistory(s);
   const onlyFailed = params.get('failed') === '1';
   const rows = h.filter(x => !onlyFailed || !x.up).slice(0, 15);
-  const d = daysLeft(s);
+  const d = daysLeft(s), is = issuesFor(s), has = k => s.services.includes(k);
+  const ok = (good, yes, no) => good ? `<span class="c-up">✓ ${yes}</span>` : `<span class="c-down">✕ ${no}</span>`;
+  const trend = (now, prev, what = '') => { if (!prev) return ''; const p = Math.round((now - prev) / prev * 100); return `<span class="${p >= 0 ? 'trend-up' : 'trend-down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}%${what}</span>`; };
+  const who = t => { const u = member(s.owners[t]); return `<p class="owner">${av(u.id)} ${esc(u.name)} <span class="sub">· ${JOB[u.team]}</span></p>`; };
+  const head = (t, title, src) => `<div class="card-head"><div><h2>${title}</h2>${who(t)}</div><span class="panel-src">${src}</span></div>`;
+
+  const web = !s.url ? '' : `<div class="card">${head('design', 'Website care', 'WordPress, host and registrar')}<div class="card-body"><ul class="checks">
+    <li><span>WordPress core</span>${ok(s.web.core, 'Up to date', 'Update available')}</li>
+    <li><span>Plugin updates</span>${s.web.plugins >= 8 ? `<span class="c-warn">${s.web.plugins} waiting</span>` : s.web.plugins ? `<span>${s.web.plugins} waiting</span>` : '<span class="c-up">✓ None</span>'}</li>
+    <li><span>Last backup</span>${s.web.backup > 7 ? `<span class="c-down">✕ ${s.web.backup} days ago</span>` : `<span class="c-up">✓ ${s.web.backup ? 'Yesterday' : 'Today'}</span>`}</li>
+    <li><span>Contact form test (weekly)</span>${ok(s.web.form, 'Delivered', 'Not delivered')}</li>
+    <li><span>Domain renews</span><span class="${daysTo(s.web.domain) <= 30 ? 'c-down' : ''}">${date(s.web.domain)}</span></li>
+    <li><span>Hosting renews</span><span class="${daysTo(s.web.hosting) <= 30 ? 'c-warn' : ''}">${date(s.web.hosting)}</span></li>
+  </ul></div></div>`;
+
+  const sd = s.seoData, dp = +(sd.posPrev - sd.pos).toFixed(1);
+  const seoP = !has('seo') ? '' : `<div class="card">${head('seo', 'SEO', 'Google Search Console · last 28 days')}<div class="card-body">
+    <div class="metrics">
+      <div class="metric"><div class="ml">Clicks from Google</div><div class="mv">${fmt(sd.clicks)}</div>${trend(sd.clicks, sd.clicksPrev)}</div>
+      <div class="metric"><div class="ml">Impressions</div><div class="mv">${fmt(sd.impressions)}</div></div>
+      <div class="metric"><div class="ml">Average position</div><div class="mv">${sd.pos}</div><span class="${dp >= 0 ? 'trend-up' : 'trend-down'}">${dp >= 0 ? '▲' : '▼'} ${Math.abs(dp)} places</span></div>
+    </div>
+    <ul class="checks">
+      <li><span>SEO status</span>${seoBadge(s.seo)}</li>
+      <li><span>Visible to Google</span>${ok(sd.indexable, 'Indexable', 'noindex tag on the homepage')}</li>
+      <li><span>Sitemap</span>${ok(sd.sitemap, 'Found', 'Missing')}</li>
+      <li><span>Meta descriptions</span>${sd.metaMissing ? `<span class="${sd.metaMissing >= 8 ? 'c-warn' : ''}">${sd.metaMissing} pages missing</span>` : '<span class="c-up">✓ All pages</span>'}</li>
+      <li><span>Keywords in the top 10</span><b>${sd.top10}</b></li>
+    </ul></div></div>`;
+
+  const a = s.adsData, exp = a.budget * DOM / DIM, pace = a.spent / exp;
+  const adsP = !has('ads') ? '' : `<div class="card">${head('ads', 'Google Ads', 'Google Ads · this month')}<div class="card-body">
+    <div><b>${money(a.spent)}</b> spent of a ${money(a.budget)} budget <span class="${pace >= 1.15 ? 'c-down' : pace <= .8 ? 'c-warn' : 'c-up'}">· ${Math.round(pace * 100)}% of planned pace</span></div>
+    <div class="bar"><div class="fill" style="width:${Math.min(100, a.spent / a.budget * 100)}%;background:${pace >= 1.15 ? 'var(--down)' : '#ea580c'}"></div><div class="mark" style="left:${exp / a.budget * 100}%"></div></div>
+    <div class="sub" style="margin-bottom:16px">Black line: where spend should be on day ${DOM} of ${DIM}.</div>
+    <div class="metrics">
+      <div class="metric"><div class="ml">Conversions</div><div class="mv">${a.conv}</div>${trend(a.conv, a.convPrev, ' vs last month')}</div>
+      <div class="metric"><div class="ml">Cost per conversion</div><div class="mv">${a.conv ? money(a.spent / a.conv) : '—'}</div></div>
+      <div class="metric"><div class="ml">Disapproved ads</div><div class="mv ${a.disapproved ? 'c-warn' : ''}">${a.disapproved}</div></div>
+    </div>
+    <ul class="checks"><li><span>Conversion tag on the website</span>${ok(a.tag, 'Found', 'Missing')}</li>
+      <li><span>Landing page</span>${s.status === 'down' ? '<span class="c-down">✕ Site is down: pause ads</span>' : '<span class="c-up">✓ Loading</span>'}</li></ul>
+  </div></div>`;
+
+  const so = s.socialData;
+  const socP = !has('social') ? '' : `<div class="card">${head('social', 'Socials', 'Meta · Facebook + Instagram')}<div class="card-body">
+    <div class="metrics">
+      <div class="metric"><div class="ml">Last post</div><div class="mv ${so.lastPost >= 14 ? 'c-down' : ''}">${so.lastPost ? so.lastPost + ' days ago' : 'Today'}</div></div>
+      <div class="metric"><div class="ml">Followers</div><div class="mv">${fmt(so.followers)}</div><span class="${so.followersDelta >= 0 ? 'trend-up' : 'trend-down'}">${so.followersDelta >= 0 ? '+' : ''}${so.followersDelta} this month</span></div>
+      <div class="metric"><div class="ml">Posts this month</div><div class="mv">${so.posts} <span class="sub">of ${so.plan}</span></div></div>
+    </div>
+    <div class="bar"><div class="fill" style="width:${so.posts / so.plan * 100}%;background:#2563eb"></div><div class="mark" style="left:${DOM / DIM * 100}%"></div></div>
+    <div class="sub">Posts against the monthly plan. Black line: where it should be today.</div>
+  </div></div>`;
+
+  const lc = daysSince(s.account.lastContact), rn = daysTo(s.account.renewal);
+  const acc = `<div class="card">${head('am', 'Account', 'Billing and CRM')}<div class="card-body"><div class="kv">
+    <div><div class="k">Client contact</div>${esc(s.contact || '—')}${s.phone ? `<div class="sub">${esc(s.phone)}</div>` : ''}${s.email ? `<div><a class="ext" href="mailto:${esc(s.email)}">${esc(s.email)}</a></div>` : ''}</div>
+    <div><div class="k">Monthly fees</div><b>${money(monthly(s))}</b><div class="sub">${SVC_KEYS.filter(has).map(k => `${SERVICES[k].short} ${money(s.fees[k])}`).join(' · ')}</div></div>
+    <div><div class="k">Last contact</div><span class="${lc >= 60 ? 'c-down' : ''}">${lc ? lc + ' days ago' : 'Today'}</span><div class="sub">${date(s.account.lastContact)}</div></div>
+    <div><div class="k">Monthly report</div>${s.account.reportSent ? '<span class="c-up">✓ Sent</span>' : '<span class="c-warn">Not sent yet</span>'}</div>
+    <div><div class="k">Contract renews</div><span class="${rn <= 30 ? 'c-warn' : ''}">${date(s.account.renewal)}</span><div class="sub">in ${rn} days</div></div>
+    <div><div class="k">Client since</div>${date(s.account.since)}</div>
+    <div class="full"><div class="k">Notes</div>${s.notes ? esc(s.notes) : '<span class="sub">No notes</span>'}</div>
+  </div></div></div>`;
+
+  const crew = ['am', 'design', ...SVC_KEYS.filter(k => k !== 'design')].filter(t => covers(s, t)).map(t => { const u = member(s.owners[t]); return `<div>${av(u.id)}<span><b>${esc(u.name)}</b><div class="sub">${t === 'am' ? 'Account manager' : t === 'design' ? 'Website care' : SERVICES[t].label}</div></span></div>`; }).join('');
+  const panels = [web, seoP, adsP, socP].filter(Boolean);
+  const tl = timelineOf(s);
   return `
   <div class="crumbs"><a href="#sites">Sites</a> › ${esc(s.name)} › View</div>
-  <div class="page-head"><h1>${esc(s.name)}</h1><div class="actions">
+  <div class="page-head"><h1>${esc(s.name)}</h1>${healthPill(s)}<div class="actions">
     ${s.active && s.url ? `<button class="btn" onclick="checkNow(${s.id})">⟳ Check now</button>` : ''}
-    <button class="btn" onclick="toast('Edit','Staff can edit SEO status, contact and notes. Admins can also change the name, URL and monitoring switch.')">Edit</button></div></div>
+    <button class="btn" onclick="toast('Edit','Staff can edit SEO status, contact and notes. Admins can also change the name, URL, owners, fees and the monitoring switch.')">Edit</button></div></div>
   <div class="card"><div class="card-head"><h2>Status</h2></div><div class="card-body"><div class="kv">
     <div><div class="k">Status</div>${badge(s.status)}</div>
     <div><div class="k">Website</div>${s.url ? `<a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(host(s.url))}</a>` : '<span class="sub">No website yet</span>'}</div>
@@ -480,11 +803,20 @@ function viewSite(id, params) {
     <div><div class="k">Uptime (30 days)</div>${s.uptime != null ? s.uptime + '%' : '<span class="sub">No data yet</span>'}</div>
     ${s.error && s.status === 'down' ? `<div class="full"><div class="k">Last error</div><span class="c-down">${esc(s.error)}</span></div>` : ''}
   </div></div></div>
-  <div class="card"><div class="card-head"><div><h2>Services</h2><p>What this client uses us for. Click to switch a service on or off.</p></div></div><div class="card-body">
-    <div style="display:flex;flex-wrap:wrap;gap:10px">${SVC_KEYS.map(k => s.services.includes(k)
+  <div class="card"><div class="card-head"><div><h2>Needs attention</h2><p>Open items for this client across every team.</p></div></div>
+    ${is.length ? is.sort((x, y) => SEV[x.sev] - SEV[y.sev]).map(i => issueRow(i, false)).join('') : '<div class="empty-ok">✓ Nothing open for this client.</div>'}</div>
+  <div class="card"><div class="card-head"><div><h2>Services and team</h2><p>What this client uses us for, and who looks after it. Click a service to switch it on or off.</p></div></div><div class="card-body">
+    <div style="display:flex;flex-wrap:wrap;gap:10px">${SVC_KEYS.map(k => has(k)
       ? `<button class="svc svc-${k}" onclick="toggleService(${s.id},'${k}')"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label} ✓</button>`
       : `<button class="svc off" onclick="toggleService(${s.id},'${k}')">+ ${SERVICES[k].label}</button>`).join('')}</div>
-    ${s.services.includes('seo') ? `<div style="margin-top:18px"><div class="k" style="font-weight:600;font-size:13px;margin-bottom:6px">SEO status</div>${seoBadge(s.seo)}</div>` : ''}
+    <div class="team-list">${crew}</div>
+  </div></div>
+  ${panels.length ? `<div class="grid panels">${panels.join('')}</div>` : ''}
+  ${acc}
+  <div class="card"><div class="card-head"><div><h2>Timeline</h2><p>Calls, notes, reports and work done, newest first. Logging a call or email updates “Last contact”.</p></div></div><div class="card-body">
+    <div class="note-form"><select id="ntype"><option value="note">Note</option><option value="call">Call</option><option value="email">Email</option><option value="meeting">Meeting</option></select>
+      <textarea id="ntext" rows="1" placeholder="Add a note, or log a call or email with the client"></textarea><button class="btn" onclick="addNote(${s.id})">Add</button></div>
+    <ul class="tl">${tl.map(e => `<li><span class="ic ${e.type}">${TL[e.type][0]}</span><div><div>${esc(e.text)}</div><div class="sub">${TL[e.type][1]} · ${e.who ? esc(member(e.who).name) : 'Monitor'} · ${date(e.when)} (${ago(e.when)})</div></div></li>`).join('')}</ul>
   </div></div>
   ${s.url ? `<div class="card"><div class="card-head"><h2>Response time, last 7 days</h2></div><div class="card-body">${spark(h)}</div></div>` : ''}
   <div class="card"><div class="card-head"><h2>SSL certificate</h2></div><div class="card-body"><div class="kv">
@@ -492,12 +824,6 @@ function viewSite(id, params) {
     <div><div class="k">Issuer</div>${esc(s.issuer || '—')}</div>
     <div><div class="k">Last read</div>${s.ssl || s.ssl_error ? '3 hours ago' : 'Never'}</div>
     ${s.ssl_error ? `<div><div class="k">Problem</div><span class="c-down">${esc(s.ssl_error)}</span></div>` : ''}
-  </div></div></div>
-  <div class="card"><div class="card-head"><h2>Contact</h2></div><div class="card-body"><div class="kv">
-    <div><div class="k">Contact</div>${esc(s.contact || '—')}</div>
-    <div><div class="k">Email</div>${s.email ? `<a class="ext" href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : '—'}</div>
-    <div><div class="k">Phone</div>${esc(s.phone || '—')}</div>
-    <div class="full"><div class="k">Notes</div>${s.notes ? esc(s.notes) : '<span class="sub">No notes</span>'}</div>
   </div></div></div>
   <div class="card"><div class="card-head"><div><h2>Check history</h2><p>Every check is stored for 90 days. Showing the latest 15${onlyFailed ? ' failed' : ''} (preview data at 30-minute spacing).</p></div>
     <div class="legend"><label><input type="checkbox" ${onlyFailed ? 'checked' : ''} onchange="location.hash='site/${s.id}'+(this.checked?'?failed=1':'')"> Failed only</label></div></div>
@@ -508,16 +834,27 @@ function viewSite(id, params) {
 }
 
 function viewTeam() {
+  const iss = allIssues();
   return `
   <div class="crumbs">Team › List</div>
-  <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, role (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
-  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Alerts</th><th></th></tr></thead><tbody>
-  ${TEAM.map((u, i) => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
-    <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td><td class="sub">Edit${i ? ' · Delete' : ''}</td></tr>`).join('')}
+  <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, what they work on, access (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Works on</th><th class="num">Clients</th><th>Open items</th><th class="num">Fees looked after</th><th>Access</th><th>Alerts</th><th></th></tr></thead><tbody>
+  ${TEAM.map(u => {
+    const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => u.team === 'director' || i.owner === u.id), c = sev => mi.filter(i => i.sev === sev).length;
+    const fees = cl.reduce((a, s) => a + (['am', 'director'].includes(u.team) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
+    return `<tr><td><div style="display:flex;gap:10px;align-items:center">${av(u.id)}<div><b>${esc(u.name)}</b><div class="sub">${esc(u.email)}</div></div></div></td>
+    <td><span class="svc svc-${u.team === 'director' ? 'am' : u.team}">${JOB[u.team]}</span></td>
+    <td class="num">${u.team === 'director' ? 'All ' : ''}${cl.length}</td>
+    <td>${c('critical') ? `<span class="c-down"><b>${c('critical')}</b> urgent</span> · ` : ''}${c('warning')} this week · <span class="sub">${c('info')} later</span></td>
+    <td class="num">${money(fees)}/mo</td>
+    <td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
+    <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td>
+    <td>${u.team !== 'director' ? `<button class="iconbtn" onclick="setViewer(${u.id})">View as</button>` : ''}</td></tr>`; }).join('')}
   </tbody></table></div></div>
   <div class="card"><div class="card-body sub">
-    <b style="color:var(--text)">Admin</b>: everything, including managing users and deleting sites. &nbsp;
-    <b style="color:var(--text)">Staff</b>: view sites, edit SEO, contacts and notes, run checks. Only admins see this page. Admins cannot delete themselves.
+    Every client has an <b style="color:var(--text)">account manager</b>, a <b style="color:var(--text)">web developer</b> for website care, and a lead for each other service they buy. Items in Needs attention go to that person, and each person sees their own clients first.<br><br>
+    <b style="color:var(--text)">Admin</b>: everything, including users, fees and deleting sites. &nbsp;
+    <b style="color:var(--text)">Staff</b>: view clients, edit SEO, contacts and notes, log calls, run checks. Only admins see this page.
   </div></div>`;
 }
 
@@ -561,13 +898,21 @@ function viewEmail(params) {
       <p>These certificates expire within ${SSL_WARN_DAYS} days. Most hosts renew automatically; check any that are still listed tomorrow.</p>
       <table><tr><th>Site</th><th>Expires</th><th class="num">Days left</th><th>Issuer</th></tr>${ssl.map(s => `<tr><td>${esc(s.name)} (${host(s.url)})</td><td>${date(s.ssl)}</td><td class="num">${daysLeft(s)}</td><td>${esc(s.issuer)}</td></tr>`).join('')}</table>
       <div style="text-align:center">${btn}</div>`],
+    todo: (() => {
+      const u = byTeam('am')[0], items = allIssues().filter(i => i.owner === u.id).slice(0, 12);
+      return [`Your clients this week: ${items.length} things to do`, `
+      <h3>Hi ${esc(u.name.split(' ')[0])}, here’s what needs you this week</h3>
+      <p>Items on clients you look after, most urgent first.</p>
+      <table><tr><th>Client</th><th>To do</th><th class="num">Open for</th></tr>${items.map(i => `<tr><td>${esc(i.s.name)}</td><td class="wrap"><b style="color:${i.sev === 'critical' ? '#be123c' : i.sev === 'warning' ? '#b45309' : '#64748b'}">${SEV_LABEL[i.sev]}</b>: ${esc(i.title)}</td><td class="num">${span(i.since)}</td></tr>`).join('')}</table>
+      <div style="text-align:center"><a class="mbtn" href="#dashboard">Open my clients</a></div>`, `${u.name} <${u.email}>`];
+    })(),
   };
-  const [subject, body] = mails[which];
+  const [subject, body, to] = mails[which];
   return `
   <div class="page-head"><h1>Email previews</h1></div>
-  <div class="tabs">${tab('summary', 'Daily summary (08:00 Manila)')}${tab('down', 'Site down')}${tab('recovered', 'Site recovered')}${tab('ssl', 'SSL expiring')}</div>
+  <div class="tabs">${tab('summary', 'Daily summary (08:00 Manila)')}${tab('down', 'Site down')}${tab('recovered', 'Site recovered')}${tab('ssl', 'SSL expiring')}${tab('todo', 'Weekly to-do (Mon 08:00, per person)')}</div>
   <div class="mail-wrap">
-    <div class="mail-meta"><b>From:</b> Website Monitor &lt;monitor@ouragency.com.au&gt; &nbsp; <b>Bcc:</b> everyone with “Receives alerts” on + ALERT_EMAILS<br><b>Subject:</b> ${esc(subject)}</div>
+    <div class="mail-meta"><b>From:</b> Website Monitor &lt;monitor@ouragency.com.au&gt; &nbsp; ${to ? `<b>To:</b> ${esc(to)}` : '<b>Bcc:</b> everyone with “Receives alerts” on + ALERT_EMAILS'}<br><b>Subject:</b> ${esc(subject)}</div>
     <div style="text-align:center;margin-bottom:18px"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAAtCAYAAACAnD3TAAAACXBIWXMAAAsTAAALEwEAmpwYAAAE7mlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNy4xLWMwMDAgNzkuN2E3YTIzNiwgMjAyMS8wOC8xMi0wMDoyNToyMCAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHhtbG5zOnhtcE1NPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvbW0vIiB4bWxuczpzdEV2dD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL3NUeXBlL1Jlc291cmNlRXZlbnQjIiB4bWxuczpwaG90b3Nob3A9Imh0dHA6Ly9ucy5hZG9iZS5jb20vcGhvdG9zaG9wLzEuMC8iIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIyLjUgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNS0xMC0yNFQxMToxMzowMiswNTozMCIgeG1wOk1ldGFkYXRhRGF0ZT0iMjAyNS0xMC0yNFQxMToxMzowMiswNTozMCIgeG1wOk1vZGlmeURhdGU9IjIwMjUtMTAtMjRUMTE6MTM6MDIrMDU6MzAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOmEzMjZjMzlkLTAyOTYtNGU0ZS1hYjNkLTliNTdlNTBlZWEzMyIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDphMzI2YzM5ZC0wMjk2LTRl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" alt="Digital Movement" width="200"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#71717a;margin-top:6px;font-weight:600">Client Website Monitor</div></div>
     <div class="mail">${body}</div>
   </div>`;
@@ -595,16 +940,18 @@ function render() {
       const st = document.getElementById('fStatus').value; if (st) p.set('status', st);
       const svc = document.getElementById('fSvc').value; if (svc) p.set('svc', svc);
       const seo = document.getElementById('fSeo').value; if (seo) p.set('seo', seo);
+      const hl = document.getElementById('fHealth').value; if (hl) p.set('health', hl);
       if (document.getElementById('fSsl').checked) p.set('ssl', '1');
       window.history.replaceState(null, '', '#' + base + (p.toString() ? '?' + p : ''));
       render();
       const el = document.getElementById('q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
     };
     document.getElementById('q').addEventListener('input', update);
-    ['fStatus', 'fSvc', 'fSeo', 'fSsl'].forEach(id => document.getElementById(id).addEventListener('change', update));
+    ['fStatus', 'fSvc', 'fSeo', 'fSsl', 'fHealth'].forEach(id => document.getElementById(id).addEventListener('change', update));
   }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); closeSearch(); });
+document.getElementById('viewer').innerHTML = '<option value="0">Everyone (manager view)</option>' + TEAM.filter(u => u.team !== 'director').map(u => `<option value="${u.id}">${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
 render();
 
 // ---------------------------------------------------------------------------
@@ -623,7 +970,8 @@ function search() {
       const n = norm(s.name), u = norm(host(s.url));
       const score = n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : u.includes(q) ? 3
         : norm(s.contact).includes(q) || norm(s.email).includes(q) || (digits.length > 2 && norm(s.phone).replace(/\D/g, '').includes(digits)) ? 4
-        : q.length > 2 && s.services.some(k => norm(SERVICES[k].label).includes(q) || norm(SERVICES[k].short).startsWith(q)) ? 5 : 9;
+        : q.length > 2 && s.services.some(k => norm(SERVICES[k].label).includes(q) || norm(SERVICES[k].short).startsWith(q)) ? 5
+        : q.length > 2 && TEAM.some(u => u.team !== 'director' && norm(u.name).includes(q) && owns(u.id, s)) ? 6 : 9;
       return { s, score };
     }).filter(x => x.score < 9).sort((a, b) => a.score - b.score || ORDER[a.s.status] - ORDER[b.s.status] || a.s.name.localeCompare(b.s.name)).map(x => x.s);
   }
