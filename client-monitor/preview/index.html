@@ -380,7 +380,7 @@
     <a href="#tasks" data-nav="tasks">☑ <span>Tasks</span><span class="badge-count" id="navTasks"></span></a>
     <a href="#calendar" data-nav="calendar">▦ <span>Calendar</span></a>
     <a href="#team" data-nav="team">⚇ <span>Team</span></a>
-    <div class="sep">Emails</div>
+    <div class="sep" id="emailSep">Emails</div>
     <a href="#email" data-nav="email">✉ <span>Email previews</span></a>
   </nav>
   <main id="app"></main>
@@ -1765,10 +1765,11 @@ function render() {
   const params = new URLSearchParams(query || '');
   const [view, arg] = path.split('/');
   const app = document.getElementById('app');
-  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'dev' ? viewDev() : view === 'tasks' ? viewTasks() : view === 'calendar' ? viewCalendar() : view === 'team' ? (isAdmin() ? viewTeam() : `<div class="crumbs">Team</div><div class="card"><div class="card-body sub" style="padding:40px;text-align:center">Only admins can see the Team page.</div></div>`) : view === 'email' ? viewEmail(params) : viewDashboard(params);
+  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'dev' ? viewDev() : view === 'tasks' ? viewTasks() : view === 'calendar' ? viewCalendar() : view === 'team' ? (isAdmin() ? viewTeam() : `<div class="crumbs">Team</div><div class="card"><div class="card-body sub" style="padding:40px;text-align:center">Only admins can see the Team page.</div></div>`) : view === 'email' ? (isAdmin() ? viewEmail(params) : `<div class="crumbs">Email previews</div><div class="card"><div class="card-body sub" style="padding:40px;text-align:center">Only admins can see the email previews.</div></div>`) : viewDashboard(params);
   const active = view === 'site' ? (sites.find(x => x.id === +arg)?.status === 'building' ? 'dev' : 'sites') : (['sites', 'dev', 'tasks', 'calendar', 'team', 'email'].includes(view) ? view : 'dashboard');
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === active));
   document.querySelector('[data-nav="team"]').style.display = isAdmin() ? '' : 'none';
+  document.querySelector('[data-nav="email"]').style.display = document.getElementById('emailSep').style.display = isAdmin() ? '' : 'none';
   document.getElementById('newProj').style.display = canProject() ? '' : 'none';
   document.getElementById('newTask').style.display = canTask() ? '' : 'none';
   document.getElementById('newWrap').style.display = canProject() || canTask() ? '' : 'none';
