@@ -355,8 +355,7 @@
     <div class="newmenu"><button class="btn big" onclick="toggleNew(event)">＋ New</button>
       <div class="menu" id="newMenu">
         <button onclick="openTaskForm()">☑ Task<span class="sub">Assign work to someone on the team</span></button>
-        <button onclick="openSiteForm('live')">◍ Live website<span class="sub">A client site that is already online</span></button>
-        <button onclick="openSiteForm('dev')">⚒ Dev project<span class="sub">A new website we are building</span></button>
+        <button onclick="openSiteForm('dev')">⚒ New project<span class="sub">A new website we are building</span></button>
       </div></div>
     <div class="avatar" id="avatar" title="Martey Quaye">MQ</div>
   </div>
@@ -845,7 +844,7 @@ let overviewOpen = false;
 function viewSites(params) {
   return `
   <div class="crumbs">Live Sites › List</div>
-  <div class="page-head"><h1>Live Sites</h1><div class="actions"><button class="btn" onclick="openSiteForm('live')">＋ Add website</button></div></div>
+  <div class="page-head"><h1>Live Sites</h1></div>
   ${sitesList(params, 'sites')}`;
 }
 
@@ -1152,6 +1151,14 @@ function toggleNew(e) { e.stopPropagation(); document.getElementById('newMenu').
 function closeNew() { document.getElementById('newMenu').classList.remove('open'); }
 document.addEventListener('click', closeNew);
 
+// Task form: pick from Live Sites or Dev Sites, grouped like the menu.
+function siteOptions(sel) {
+  const az = l => l.sort((a, b) => a.name.localeCompare(b.name));
+  const opt = (x, extra) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}${extra ? ' · ' + extra : ''}</option>`;
+  const live = az(sites.filter(x => x.status !== 'building')), dev = az(sites.filter(x => x.status === 'building'));
+  return `<optgroup label="◍ Live Sites (${live.length})">${live.map(x => opt(x, ['up', 'down', 'pending'].includes(x.status) ? (x.status === 'down' ? 'Down' : '') : LABEL[x.status])).join('')}</optgroup>
+    <optgroup label="⚒ Dev Sites (${dev.length})">${dev.map(x => opt(x, x.phase)).join('')}</optgroup>`;
+}
 function openTaskForm(siteId = 0, key = '') {
   closeNew();
   const s = sites.find(x => x.id === siteId), i = s && key ? issuesFor(s).find(x => x.key === key) : null;
@@ -1159,7 +1166,7 @@ function openTaskForm(siteId = 0, key = '') {
   openModal('New task', `<div class="form-grid">
     ${i ? `<div class="field full linked">⚑ From Needs attention: <b>${esc(i.s.name)}</b> · ${esc(i.title)}. The task shows on that item until it is done.</div>` : ''}
     <div class="field full"><label for="tTitle">Task</label><input id="tTitle" value="${esc(i ? i.title : '')}" placeholder="What needs doing?"></div>
-    <div class="field"><label for="tSite">Client</label><select id="tSite"><option value="0">No client (internal)</option>${[...sites].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${x.id}" ${x.id === siteId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="tSite">Site or project</label><select id="tSite"><option value="0">No client (internal)</option>${siteOptions(siteId)}</select></div>
     <div class="field"><label for="tTo">Assign to</label><select id="tTo">${TEAM.map(u => `<option value="${u.id}" ${u.id === to ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('')}</select></div>
     <div class="field"><label for="tDue">Due</label><input id="tDue" type="date" value="${isoDate(nextWorkday(daysFrom(i && i.sev === 'critical' ? 1 : 3)))}" oninput="dueHint()"><div class="hint" id="tDueHint">Skips weekends and Philippine holidays.</div></div>
     <div class="field"><label for="tPri">Priority</label><select id="tPri">${Object.entries(PRI).map(([k, l]) => `<option value="${k}" ${k === (i && i.sev === 'critical' ? 'high' : 'normal') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -1188,12 +1195,13 @@ function saveTask(key) {
 }
 
 const FEE_DEFAULT = { design: 150, seo: 900, ads: 600, social: 500 };
-function openSiteForm(stage = 'live') {
+function openSiteForm(stage = 'dev') {
+  stage = 'dev'; // Live sites come only from launching a Dev Sites project.
   closeNew();
   const opts = (team, cur) => TEAM.filter(u => team.includes(u.team)).map(u => `<option value="${u.id}" ${u.id === cur ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
-  openModal('New website or project', `<div class="form-grid">
-    <div class="field full"><label for="nName">Client or project name</label><input id="nName" placeholder="e.g. Bayside Plumbing"></div>
-    <div class="field full"><label>Stage</label><div class="seg" id="nStage">
+  openModal('New project', `<div class="form-grid">
+    <div class="field full"><label for="nName">Client or project name</label><div class="hint" style="margin-top:-2px">It goes to Dev Sites, and moves to Live Sites when you mark it as launched.</div><input id="nName" placeholder="e.g. Bayside Plumbing"></div>
+    <div class="field full" hidden><label>Stage</label><div class="seg" id="nStage">
       <button type="button" class="on" data-v="live" onclick="setStage(this)">Live website<span>Start uptime and SSL checks now</span></button>
       <button type="button" data-v="dev" onclick="setStage(this)">In development<span>New build. Checks start at launch</span></button>
       <button type="button" data-v="none" onclick="setStage(this)">No website yet<span>Other services only</span></button></div></div>
@@ -1212,7 +1220,7 @@ function openSiteForm(stage = 'live') {
     <div class="field full"><label for="nNotes">Notes</label><textarea id="nNotes" rows="2" placeholder="Hosting, logins location, anything the team should know"></textarea></div>
     ${uploadField('Files', 'Brief, quote, logo, brand guide, sitemap. Up to ' + MAX_MB + ' MB each.')}
     <label class="field full check"><input type="checkbox" id="nTasks" checked> Create onboarding tasks <span class="sub">(kick-off call, backups, tracking set-up, ad and social access, launch checklist)</span></label>
-  </div>`, 'Add client', 'saveSite()');
+  </div>`, 'Add project', 'saveSite()');
   if (stage !== 'live') setStage(document.querySelector(`#nStage [data-v="${stage}"]`));
   document.getElementById('nName').focus();
 }
@@ -1257,7 +1265,35 @@ function saveSite() {
   toast(`${name} added`, `${stage === 'live' ? 'First check runs within 5 minutes. ' : stage === 'dev' ? 'Checks start when it is marked as launched. ' : ''}${made ? made + ' onboarding tasks assigned. ' : ''}${s.files.length ? s.files.length + ' file' + (s.files.length > 1 ? 's' : '') + ' uploaded. ' : ''}Demo only: not saved.`);
   location.hash = 'site/' + s.id;
 }
-// Edit an existing client: contact details, website, team, fees, contract and monitoring.
+// Website status in the edit form. Up and Down are never picked by hand: the checks set them.
+const STATUS_CHOICES = [
+  ['live', 'Live, monitored', 'Checks every 5 minutes set Up or Down'],
+  ['paused', 'Paused', 'Checks stop. Maintenance, client on hold'],
+  ['building', 'In development', 'Moves to Dev Sites. Checks start at launch'],
+  ['no_website', 'No website', 'Other services only'],
+];
+const statusGroup = s => ['up', 'down', 'pending'].includes(s.status) ? 'live' : s.status;
+function statusField(s) {
+  const cur = statusGroup(s);
+  const auto = s.status === 'down' ? `Down for ${dur(s.down_since)}. It goes back to Up by itself when a check succeeds.`
+    : s.status === 'up' ? `Up, last checked ${s.checked ? ago(s.checked) : 'recently'}.`
+    : s.status === 'pending' ? 'Waiting for its first check.' : '';
+  return `<div class="field full" style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px"><label style="font-size:14px">Website status</label>
+    <div class="hint" style="margin:-2px 0 8px">Now: <span class="badge b-${s.status}">${ICON[s.status]} ${LABEL[s.status]}</span> ${auto} Up and Down are set automatically by the checks, so they can't be picked here.</div>
+    <div class="seg" id="eStatus" style="grid-template-columns:repeat(2,1fr)">${STATUS_CHOICES.map(([v, l, d]) =>
+      `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}" onclick="setEditStatus(this)">${l}<span>${d}</span></button>`).join('')}</div></div>
+    <div class="field" id="ePhaseF" ${cur === 'building' ? '' : 'hidden'}><label for="ePhase">Phase</label><select id="ePhase">${PHASES.map(p => `<option ${p === (s.phase || 'Planning') ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+    <div class="field" id="eLaunchF" ${cur === 'building' ? '' : 'hidden'}><label for="eLaunch">Planned launch</label><input id="eLaunch" type="date" value="${isoDate(s.launch || nextWorkday(daysFrom(45)))}"></div>
+    <div class="field full" id="eReasonF" hidden><label for="eReason">Why is it paused? <span class="sub">(optional, goes in the timeline)</span></label><input id="eReason" placeholder="e.g. Site rebuild in progress, client on hold"></div>`;
+}
+function setEditStatus(btn) {
+  document.querySelectorAll('#eStatus button').forEach(b => b.classList.toggle('on', b === btn));
+  const v = btn.dataset.v, s = document.getElementById('eStatus');
+  s.closest('.field').classList.remove('bad'); s.closest('.field').querySelector('.err')?.remove();
+  document.getElementById('ePhaseF').hidden = document.getElementById('eLaunchF').hidden = v !== 'building';
+  document.getElementById('eReasonF').hidden = v !== 'paused';
+}
+// Edit an existing client: contact details, website, team, fees, contract and status.
 function openEditForm(id, focus = 'eContact') {
   closeNew();
   const s = sites.find(x => x.id === id);
@@ -1276,7 +1312,7 @@ function openEditForm(id, focus = 'eContact') {
     <div class="field full"><label>Services and monthly fees</label><div class="svc-fees" id="eSvc">${SVC_KEYS.map(k => `
       <label class="svc-fee"><input type="checkbox" data-k="${k}" ${s.services.includes(k) ? 'checked' : ''}><span class="svc svc-${k}"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label}</span>
         <span class="money-in">$<input type="number" id="efee-${k}" value="${s.fees[k]}" min="0" step="50" onclick="event.preventDefault();this.focus()">/mo</span></label>`).join('')}</div></div>
-    ${s.status !== 'building' && s.url ? `<label class="field full check"><input type="checkbox" id="eActive" ${s.active ? 'checked' : ''}> Monitor this website (uptime and SSL checks)</label>` : ''}
+    ${statusField(s)}
     <div class="field full"><label for="eNotes">Notes</label><textarea id="eNotes" rows="3">${esc(s.notes || '')}</textarea></div>
   </div>`, 'Save changes', `saveEdit(${s.id})`);
   const f = document.getElementById(focus); if (f) { f.focus(); f.select?.(); }
@@ -1293,26 +1329,40 @@ function saveEdit(id) {
   if (url) { if (!/^https?:\/\//i.test(url)) url = 'https://' + url; if (!/^https?:\/\/[^\s/]+\.[^\s/]+/.test(url)) return fieldErr('eUrl', 'That does not look like a website address.'); }
   const services = [...document.querySelectorAll('#eSvc input[type=checkbox]:checked')].map(c => c.dataset.k);
   if (!services.length) return fieldErr('eSvc', 'Pick at least one service.');
+  const want = document.querySelector('#eStatus .on').dataset.v;
+  if (want === 'live' && !url) return fieldErr('eStatus', 'Add the website address above to monitor it, or pick No website.');
+  if (want === 'building' && !v('eLaunch')) return fieldErr('eLaunch', 'Pick a planned launch date.');
   const changed = [];
   const set = (label, before, after, apply) => { if (String(before ?? '') !== String(after ?? '')) { changed.push(label); apply(); } };
   set('contact name', s.contact, v('eContact') || null, () => s.contact = v('eContact') || null);
   set('phone', s.phone, phone || null, () => s.phone = phone || null);
   set('email', s.email, email || null, () => s.email = email || null);
   set('name', s.name, name, () => s.name = name);
-  set('website', s.url, url || null, () => { s.url = url || null; if (!s.url && s.status !== 'building') s.status = 'no_website'; else if (s.url && s.status === 'no_website') s.status = 'pending'; });
+  set('website', s.url, url || null, () => { s.url = url || null; if (statusGroup(s) === 'live') { s.status = 'pending'; s.checked = null; s.down_since = null; } });
   set('client manager', s.owners.am, +v('eAm'), () => s.owners.am = +v('eAm'));
   set('website admin', s.owners.design, +v('eWeb'), () => s.owners.design = +v('eWeb'));
   set('services', s.services.join(), services.join(), () => s.services = services);
   SVC_KEYS.forEach(k => set('fees', s.fees[k], +document.getElementById('efee-' + k).value || 0, () => s.fees[k] = +document.getElementById('efee-' + k).value || 0));
   set('contract renewal', isoDate(s.account.renewal), v('eRenew'), () => s.account.renewal = new Date(v('eRenew') + 'T09:00'));
   set('notes', s.notes, v('eNotes'), () => s.notes = v('eNotes'));
-  const act = document.getElementById('eActive');
-  if (act) set('monitoring', s.active, act.checked, () => { s.active = act.checked; s.status = act.checked ? (s.status === 'paused' ? 'pending' : s.status) : 'paused'; });
+  const before = s.status, beforeGroup = statusGroup(s);
+  if (want !== beforeGroup) {
+    changed.push('status');
+    s.active = want === 'live';
+    if (want === 'live') { s.status = 'pending'; s.phase = null; s.down_since = null; s.failures = 0; s.checked = null; }
+    else { s.status = want; s.down_since = null; s.failures = 0; }
+  } else if (!url && want === 'live') s.status = before;
+  if (want === 'building') {
+    set('phase', s.phase, v('ePhase'), () => s.phase = v('ePhase'));
+    set('launch date', s.launch ? isoDate(s.launch) : '', v('eLaunch'), () => s.launch = v('eLaunch') ? new Date(v('eLaunch') + 'T09:00') : null);
+  }
+  const reason = want === 'paused' && changed.includes('status') ? v('eReason') : '';
   closeModal();
   const list = [...new Set(changed)];
   if (!list.length) return toast('No changes', 'Nothing was different.');
-  timelineOf(s).unshift({ when: new Date(), who: 1, type: 'note', text: `Updated ${list.join(', ')}.`, private: list.some(x => ['contact name', 'phone', 'email', 'fees', 'contract renewal'].includes(x)) });
-  toast(`${s.name} updated`, `Changed: ${list.join(', ')}. Demo only: not saved.`);
+  const stText = list.includes('status') ? ` Status changed from ${LABEL[before]} to ${LABEL[s.status]}${reason ? ': ' + reason : ''}.` : '';
+  timelineOf(s).unshift({ when: new Date(), who: 1, type: 'note', text: `Updated ${list.join(', ')}.${stText}`, private: list.some(x => ['contact name', 'phone', 'email', 'fees', 'contract renewal'].includes(x)) });
+  toast(`${s.name} updated`, `Changed: ${list.join(', ')}.${list.includes('status') ? ' Now ' + LABEL[s.status] + (s.status === 'pending' ? ', first check within 5 minutes' : s.status === 'building' ? ', listed in Dev Sites' : '') + '.' : ''} Demo only: not saved.`);
   render();
 }
 
