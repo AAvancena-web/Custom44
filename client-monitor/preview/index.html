@@ -251,7 +251,6 @@
     <div class="results" id="results" role="listbox"></div>
   </div>
   <div class="head-right">
-    <label class="viewas" title="Demo: in the real app everyone logs in and sees their own clients first"><span>Viewing as</span><select id="viewer" onchange="setViewer(+this.value)"></select></label>
     <div class="avatar" id="avatar" title="Martey Quaye">MQ</div>
   </div>
 </header>
@@ -886,7 +885,7 @@ function viewTeam() {
   return `
   <div class="crumbs">Team › List</div>
   <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, what they work on, access (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
-  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Works on</th><th class="num">Clients</th><th>Open items</th>${clientOK() ? '<th class="num">Fees looked after</th>' : ''}<th>Access</th><th>Alerts</th><th></th></tr></thead><tbody>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Works on</th><th class="num">Clients</th><th>Open items</th>${clientOK() ? '<th class="num">Fees looked after</th>' : ''}<th>Access</th><th>Alerts</th></tr></thead><tbody>
   ${TEAM.map(u => {
     const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id), c = sev => mi.filter(i => i.sev === sev).length;
     const fees = cl.reduce((a, s) => a + ((u.team === 'am' || seesAll(u)) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
@@ -896,11 +895,10 @@ function viewTeam() {
     <td>${c('critical') ? `<span class="c-down"><b>${c('critical')}</b> urgent</span> · ` : ''}${c('warning')} this week · <span class="sub">${c('info')} later</span></td>
     ${clientOK() ? `<td class="num">${money(fees)}/mo</td>` : ''}
     <td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
-    <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td>
-    <td>${u.team !== 'director' ? `<button class="iconbtn" onclick="setViewer(${u.id})">View as</button>` : ''}</td></tr>`; }).join('')}
+    <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td></tr>`; }).join('')}
   </tbody></table></div></div>
   <div class="card"><div class="card-body sub">
-    Every client has a <b style="color:var(--text)">client manager</b>, a <b style="color:var(--text)">website admin</b> for website care, and a lead for each other service they buy. The <b style="color:var(--text)">administrator</b> and <b style="color:var(--text)">project manager</b> see every client. Items in Needs attention go to that person, and each person sees their own clients first.<br><br>
+    Every client has a <b style="color:var(--text)">client manager</b>, a <b style="color:var(--text)">website admin</b> for website care, and a lead for each other service they buy. The <b style="color:var(--text)">administrator</b> and <b style="color:var(--text)">project manager</b> see every client. Items in Needs attention go to that person.<br><br>
     <b style="color:var(--text)">Admin</b>: everything, including users, fees and deleting sites. &nbsp;
     <b style="color:var(--text)">Staff</b>: view clients, edit SEO and notes, run checks. Only admins see this page.<br><br>🔒 <b style="color:var(--text)">Client details</b> (contacts, fees, contracts, calls and client emails) are only visible to ${ACCESS_NAMES}.
   </div></div>`;
@@ -999,7 +997,6 @@ function render() {
   }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); closeSearch(); });
-document.getElementById('viewer').innerHTML = '<option value="0">Everyone (manager view)</option>' + TEAM.filter(u => u.team !== 'director').map(u => `<option value="${u.id}">${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
 render();
 
 // ---------------------------------------------------------------------------
