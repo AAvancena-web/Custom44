@@ -19,10 +19,35 @@
   button { font: inherit; cursor: pointer; }
   .demo-banner { background: #0f172a; color: #e2e8f0; text-align: center; font-size: 12.5px; padding: 7px 12px; }
   .demo-banner b { color: #fff; }
-  header.top { height: 64px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; gap: 16px; position: sticky; top: 0; z-index: 5; }
-  .brand { font-weight: 700; font-size: 18px; letter-spacing: -.01em; width: 236px; }
-  .gsearch { margin-left: auto; border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; width: 260px; color: var(--faint); display: flex; gap: 8px; align-items: center; }
-  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+  header.top { height: 96px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; gap: 28px; position: sticky; top: 0; z-index: 10; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+  /* Logo slot: replace the wordmark with <img src="..." alt="Digital Movement"> (max-height 44px). */
+  .brand { width: 232px; flex: none; display: flex; flex-direction: column; line-height: 1.1; }
+  .brand img { max-height: 44px; max-width: 220px; display: block; }
+  .brand .wordmark { font-weight: 800; font-size: 21px; letter-spacing: -.03em; color: #0f172a; }
+  .brand .wordmark span { color: var(--primary); }
+  .brand .app { font-size: 11.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin-top: 5px; font-weight: 600; }
+  .search { position: relative; flex: 1; max-width: 860px; }
+  .search-box { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 18px 0 22px; border: 2px solid #cbd5e1; border-radius: 14px; background: #f8fafc; transition: border-color .15s, box-shadow .15s, background .15s; }
+  .search-box:focus-within { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 5px rgba(2,132,199,.15); }
+  .search-box svg { flex: none; color: var(--primary); }
+  .search-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 19px; color: var(--text); }
+  .search-box input::placeholder { color: #94a3b8; }
+  .search-box kbd { font: 600 12px/1 inherit; color: var(--muted); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 5px 8px; background: #fff; white-space: nowrap; }
+  .results { position: absolute; left: 0; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 18px 50px rgba(15,23,42,.18); overflow: hidden; display: none; max-height: min(70vh, 560px); overflow-y: auto; }
+  .results.open { display: block; }
+  .results .rh { padding: 10px 18px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; background: #f8fafc; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .result { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+  .result:last-child { border-bottom: 0; }
+  .result.sel, .result:hover { background: #f0f9ff; }
+  .result .rn { font-weight: 600; font-size: 15px; }
+  .result .rn mark { background: #fef08a; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .result .ru { color: var(--muted); font-size: 13px; }
+  .result .rr { margin-left: auto; display: flex; gap: 10px; align-items: center; flex: none; }
+  .result .go { color: var(--faint); font-size: 12px; }
+  .result.sel .go { color: var(--primary); }
+  .results .empty { padding: 26px 18px; color: var(--muted); text-align: center; }
+  .head-right { display: flex; align-items: center; gap: 14px; margin-left: auto; flex: none; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
   .shell { display: flex; }
   nav.side { width: 260px; padding: 28px 16px; flex: none; }
   nav.side a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; color: #334155; font-weight: 500; margin-bottom: 4px; }
@@ -127,16 +152,27 @@
   @media (max-width: 800px) {
     .shell { flex-direction: column; } nav.side { width: auto; display: flex; gap: 4px; padding: 10px 12px; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--border); }
     nav.side a { margin: 0; white-space: nowrap; padding: 7px 10px; } nav.side .sep { display: none; }
-    main { padding: 20px 14px; } .brand { width: auto; font-size: 16px; } .gsearch { display: none; } .avatar { margin-left: auto; } .stats { gap: 12px; } .stat { padding: 16px; } .kv { grid-template-columns: 1fr 1fr; }
+    main { padding: 20px 14px; } header.top { height: auto; flex-wrap: wrap; padding: 12px 14px; gap: 10px; } .brand { width: auto; } .search { order: 3; flex-basis: 100%; } .search-box { height: 54px; } .search-box input { font-size: 17px; } .search-box kbd, .results .keys { display: none; } .avatar { width: 34px; height: 34px; } .stats { gap: 12px; } .stat { padding: 16px; } .kv { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
 <body>
-<div class="demo-banner"><b>Static preview</b> of the Client Website Monitor (Laravel + Filament) with made-up demo data. Click around: dashboard, sites, a site's page, team and the daily email.</div>
+<div class="demo-banner"><b>Static preview</b> of the Client Website Monitor (Laravel + Filament) with made-up demo data. Start typing to search, or click around: dashboard, sites, a site's page, team and the emails.</div>
 <header class="top">
-  <div class="brand">Client Website Monitor</div>
-  <div class="gsearch">⌕ Search</div>
-  <div class="avatar" title="Demo Admin">DA</div>
+  <a class="brand" href="#dashboard" title="Dashboard">
+    <!-- LOGO: replace this wordmark with the Digital Movement logo, e.g. <img src="data:image/png;base64,..." alt="Digital Movement"> -->
+    <span class="wordmark">digital<span>movement</span></span>
+    <span class="app">Client Website Monitor</span>
+  </a>
+  <div class="search" id="search">
+    <label class="search-box">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="gq" type="search" autocomplete="off" spellcheck="false" placeholder="Search 65 client websites: name, URL, contact or phone" aria-label="Search client websites">
+      <kbd id="kbdHint">Press /</kbd>
+    </label>
+    <div class="results" id="results" role="listbox"></div>
+  </div>
+  <div class="head-right"><div class="avatar" title="Demo Admin">DA</div></div>
 </header>
 <div class="shell">
   <nav class="side" id="nav">
@@ -495,8 +531,66 @@ function render() {
     ['fStatus', 'fSeo', 'fSsl'].forEach(id => document.getElementById(id).addEventListener('change', update));
   }
 }
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); closeSearch(); });
 render();
+
+// ---------------------------------------------------------------------------
+// Header search: focused on load, "/" to jump back, arrows + Enter to open.
+// ---------------------------------------------------------------------------
+const gq = document.getElementById('gq'), results = document.getElementById('results');
+let hits = [], sel = 0;
+const norm = t => String(t || '').toLowerCase();
+const mark = (text, q) => { const i = norm(text).indexOf(q); return i < 0 || !q ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length)); };
+function search() {
+  const q = norm(gq.value.trim());
+  if (!q) { hits = problemsFirst(sites).filter(s => s.status === 'down' || s.status === 'pending'); }
+  else {
+    const digits = q.replace(/\D/g, '');
+    hits = sites.map(s => {
+      const n = norm(s.name), u = norm(host(s.url));
+      const score = n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : u.includes(q) ? 3
+        : norm(s.contact).includes(q) || norm(s.email).includes(q) || (digits.length > 2 && norm(s.phone).replace(/\D/g, '').includes(digits)) ? 4 : 9;
+      return { s, score };
+    }).filter(x => x.score < 9).sort((a, b) => a.score - b.score || ORDER[a.s.status] - ORDER[b.s.status] || a.s.name.localeCompare(b.s.name)).map(x => x.s);
+  }
+  sel = 0; draw(q);
+}
+function draw(q) {
+  const title = q ? `${hits.length} result${hits.length === 1 ? '' : 's'}` : 'Needs attention';
+  results.innerHTML = `<div class="rh"><span>${title}</span><span class="keys">↑ ↓ to move · Enter to open · Esc to close</span></div>` + (hits.length ? hits.slice(0, 8).map((s, i) => `
+    <div class="result ${i === sel ? 'sel' : ''}" data-i="${i}" role="option">
+      <i class="dot ${s.status}"></i>
+      <div><div class="rn">${mark(s.name, q)}</div><div class="ru">${s.url ? mark(host(s.url), q) : 'No website yet'}${s.contact ? ' · ' + mark(s.contact, q) : ''}${s.phone ? ' · ' + esc(s.phone) : ''}</div></div>
+      <div class="rr">${s.status === 'up' ? `<span class="sub">${ms(s.last_ms)}</span>` : ''}${badge(s.status)}<span class="go">↵</span></div>
+    </div>`).join('') + (hits.length > 8 ? `<div class="result" data-all="1"><span class="ru">See all ${hits.length} in the Sites table →</span></div>` : '')
+    : `<div class="empty">No client matches “${esc(gq.value)}”.</div>`);
+  results.classList.add('open');
+}
+function openHit(i) {
+  const s = hits[i]; if (!s) return;
+  location.hash = 'site/' + s.id; gq.value = ''; gq.blur(); closeSearch();
+}
+function closeSearch() { results.classList.remove('open'); }
+gq.addEventListener('input', search);
+gq.addEventListener('focus', search);
+gq.addEventListener('keydown', e => {
+  const max = Math.min(hits.length, 8) - 1;
+  if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, max); draw(norm(gq.value.trim())); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); draw(norm(gq.value.trim())); e.preventDefault(); }
+  else if (e.key === 'Enter') { openHit(sel); e.preventDefault(); }
+  else if (e.key === 'Escape') { gq.value = ''; closeSearch(); gq.blur(); }
+});
+results.addEventListener('mousedown', e => {
+  const r = e.target.closest('.result'); if (!r) return; e.preventDefault();
+  if (r.dataset.all) { location.hash = 'sites?q=' + encodeURIComponent(gq.value.trim()); gq.value = ''; closeSearch(); return; }
+  openHit(+r.dataset.i);
+});
+gq.addEventListener('blur', () => setTimeout(closeSearch, 120));
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); gq.focus(); }
+});
+// Ready to type the moment the page opens.
+gq.focus({ preventScroll: true });
 </script>
 </body>
 </html>
