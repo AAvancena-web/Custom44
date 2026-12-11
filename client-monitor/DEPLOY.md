@@ -1,13 +1,13 @@
 # Deploying the Client Website Monitor on Digital Pacific (cPanel)
 
-This guide sets the monitor up at a subdomain such as `monitor.ouragency.com.au`.
+This guide sets the monitor up at a subdomain such as `monitor.digitalmovement.com.au`.
 Replace these placeholders everywhere below:
 
 | Placeholder | Example |
 | --- | --- |
 | `CPANELUSER` | your cPanel username (shown top right in cPanel) |
-| `monitor.ouragency.com.au` | the subdomain you choose |
-| `ouragency.com.au` | your main domain |
+| `monitor.digitalmovement.com.au` | the subdomain you choose |
+| `digitalmovement.com.au` | your main domain |
 
 The app lives in `/home/CPANELUSER/monitor` (outside `public_html`), and the subdomain serves only its `public/` folder. That keeps `.env`, the code and the logs out of the web root.
 
@@ -51,7 +51,7 @@ The app lives in `/home/CPANELUSER/monitor` (outside `public_html`), and the sub
 ## 2. Create the subdomain
 
 1. cPanel → **Domains** (or **Subdomains**) → **Create a New Domain**.
-2. Domain: `monitor.ouragency.com.au`.
+2. Domain: `monitor.digitalmovement.com.au`.
 3. Untick *Share document root*, and set the **Document Root** to:
 
    ```
@@ -70,11 +70,11 @@ The app lives in `/home/CPANELUSER/monitor` (outside `public_html`), and the sub
 
 ## 4. Create the alerts mailbox
 
-1. cPanel → **Email Accounts** → **Create**: `monitor@ouragency.com.au`, with a strong password.
+1. cPanel → **Email Accounts** → **Create**: `monitor@digitalmovement.com.au`, with a strong password.
 2. Open the account's **Connect Devices** page and note the **outgoing (SMTP) server** settings. On Digital Pacific this is usually:
-   - Host: `mail.ouragency.com.au` (or the server hostname shown on that page)
+   - Host: `mail.digitalmovement.com.au` (or the server hostname shown on that page)
    - Port: `465` with SSL (or `587` with STARTTLS)
-   - Username: the full address `monitor@ouragency.com.au`
+   - Username: the full address `monitor@digitalmovement.com.au`
 
 ## 5. Upload the code and fill in `.env`
 
@@ -106,7 +106,7 @@ Edit `.env` (File Manager → right-click → **Edit**, or `nano .env`) and set:
 APP_NAME="Client Website Monitor"
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://monitor.ouragency.com.au
+APP_URL=https://monitor.digitalmovement.com.au
 APP_TIMEZONE=Asia/Manila
 
 DB_CONNECTION=mysql
@@ -122,15 +122,15 @@ QUEUE_CONNECTION=sync
 
 MAIL_MAILER=smtp
 MAIL_SCHEME=smtps
-MAIL_HOST=mail.ouragency.com.au
+MAIL_HOST=mail.digitalmovement.com.au
 MAIL_PORT=465
-MAIL_USERNAME=monitor@ouragency.com.au
+MAIL_USERNAME=monitor@digitalmovement.com.au
 MAIL_PASSWORD="the mailbox password from step 4"
-MAIL_FROM_ADDRESS=monitor@ouragency.com.au
+MAIL_FROM_ADDRESS=monitor@digitalmovement.com.au
 MAIL_FROM_NAME="Website Monitor"
 
 # Optional: extra people/lists that get every alert, comma separated
-ALERT_EMAILS=support@ouragency.com.au
+ALERT_EMAILS=support@digitalmovement.com.au
 ```
 
 Notes:
@@ -170,10 +170,10 @@ php artisan monitor:admin
 It asks for name, email and password (at least 8 characters). The admin has "Receives alerts" switched on. You can also pass everything in one line:
 
 ```bash
-php artisan monitor:admin --name="Your Name" --email=you@ouragency.com.au
+php artisan monitor:admin --name="Your Name" --email=you@digitalmovement.com.au
 ```
 
-Open `https://monitor.ouragency.com.au`, log in, and add the rest of the team under **Team** (Admin or Staff, and whether they receive alerts).
+Open `https://monitor.digitalmovement.com.au`, log in, and add the rest of the team under **Team** (Admin or Staff, and whether they receive alerts).
 
 ## 8. Add the cron job
 
@@ -240,7 +240,7 @@ Zip the whole `client-monitor` folder **including `vendor/` and `public/css`, `p
 
    ```
    /usr/local/bin/php /home/CPANELUSER/monitor/artisan migrate --seed --force >> /home/CPANELUSER/monitor/storage/logs/setup.log 2>&1
-   /usr/local/bin/php /home/CPANELUSER/monitor/artisan monitor:admin --name="Your Name" --email=you@ouragency.com.au --password="choose-a-password" >> /home/CPANELUSER/monitor/storage/logs/setup.log 2>&1
+   /usr/local/bin/php /home/CPANELUSER/monitor/artisan monitor:admin --name="Your Name" --email=you@digitalmovement.com.au --password="choose-a-password" >> /home/CPANELUSER/monitor/storage/logs/setup.log 2>&1
    /usr/local/bin/php /home/CPANELUSER/monitor/artisan optimize >> /home/CPANELUSER/monitor/storage/logs/setup.log 2>&1
    ```
 
