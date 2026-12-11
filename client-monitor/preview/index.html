@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Client Website Monitor · Digital Movement</title>
-<meta name="claude:search" content="Clickable mock-up of an internal client dashboard for a web agency, with demo data. It opens on a Needs attention list for every team (website, SEO, Google Ads, socials, account managers), with each item's owner and age, above the list of client sites with red, amber or green health lights. A Viewing as switch shows one person's clients and to-dos. Each client page has uptime and SSL, plus panels for website care, Search Console numbers, ad spend against budget, social posting, fees and renewals, and a notes timeline. A collapsed overview shows monthly fees, fees at risk, a status board and the slowest sites. Like an agency account-health or client-success board.">
+<meta name="claude:search" content="Clickable mock-up of an internal client dashboard for a web agency, with demo data. It opens on a Needs attention list for every team (website, SEO, Google Ads, socials, client managers), with each item's owner and age, above the list of client sites with red, amber or green health lights. A Viewing as switch shows one person's clients and to-dos. Each client page has uptime and SSL, plus panels for website care, Search Console numbers, ad spend against budget, social posting, fees and renewals, and a notes timeline. A collapsed overview shows monthly fees, fees at risk, a status board and the slowest sites. Like an agency account-health or client-success board.">
 <style>
   :root {
     --bg: #f8fafc; --card: #fff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
@@ -251,7 +251,7 @@
   </div>
   <div class="head-right">
     <label class="viewas" title="Demo: in the real app everyone logs in and sees their own clients first"><span>Viewing as</span><select id="viewer" onchange="setViewer(+this.value)"></select></label>
-    <div class="avatar" id="avatar" title="Demo Admin">DA</div>
+    <div class="avatar" id="avatar" title="Martey Quaye">MQ</div>
   </div>
 </header>
 <div class="shell">
@@ -326,17 +326,19 @@ Object.assign(byName('Hybrid Haus'), { contact: 'Sam Nguyen', phone: '0411 222 3
 // and the billing system; here they are made up.
 // ---------------------------------------------------------------------------
 const TEAMS = { design: 'Website', seo: 'SEO', ads: 'Ads', social: 'Socials', am: 'Account' };
-const JOB = { director: 'Director', am: 'Account manager', design: 'Web developer', seo: 'SEO specialist', ads: 'Google Ads specialist', social: 'Social media manager' };
+const JOB = { director: 'Administrator', pm: 'Project Manager', am: 'Client Manager', design: 'Website Admin', seo: 'SEO Specialist', ads: 'Ads Specialist', social: 'Content Specialist' };
 const TEAM = [
-  { id: 1, name: 'Demo Admin', email: 'admin@ouragency.com.au', role: 'admin', team: 'director', alerts: true },
-  { id: 2, name: 'Alex Rivera', email: 'alex@ouragency.com.au', role: 'admin', team: 'am', alerts: true },
-  { id: 3, name: 'Jess Kim', email: 'jess@ouragency.com.au', role: 'staff', team: 'am', alerts: true },
-  { id: 4, name: 'Mia Santos', email: 'mia@ouragency.com.au', role: 'staff', team: 'seo', alerts: true },
-  { id: 5, name: 'Ravi Patel', email: 'ravi@ouragency.com.au', role: 'staff', team: 'seo', alerts: false },
-  { id: 6, name: 'Ben Carter', email: 'ben@ouragency.com.au', role: 'staff', team: 'ads', alerts: false },
-  { id: 7, name: 'Priya Shah', email: 'priya@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
-  { id: 8, name: 'Tom Walsh', email: 'tom@ouragency.com.au', role: 'staff', team: 'design', alerts: true },
+  { id: 1, name: 'Martey Quaye', email: 'martey@ouragency.com.au', role: 'admin', team: 'director', alerts: true },
+  { id: 2, name: 'Bong Morales', email: 'bong@ouragency.com.au', role: 'admin', team: 'pm', alerts: true },
+  { id: 3, name: 'Dean Bosilkovski', email: 'dean@ouragency.com.au', role: 'staff', team: 'am', alerts: true },
+  { id: 4, name: 'Arnold Avancena', email: 'arnold@ouragency.com.au', role: 'admin', team: 'design', alerts: true },
+  { id: 5, name: 'Mina Palencia', email: 'mina@ouragency.com.au', role: 'staff', team: 'seo', alerts: true },
+  { id: 6, name: 'Pierre San Jose', email: 'pierre@ouragency.com.au', role: 'staff', team: 'ads', alerts: true },
+  { id: 7, name: 'Rey Beltran', email: 'rey@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
+  { id: 8, name: 'Ryan Melarin', email: 'ryan@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
 ];
+// The administrator and project manager oversee every client.
+const seesAll = u => u.team === 'director' || u.team === 'pm';
 const AV_COLORS = ['#321f4f', '#d81e78', '#7c3aed', '#0f766e', '#ea580c', '#2563eb', '#b45309', '#be185d'];
 const member = id => TEAM.find(u => u.id === id);
 const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -427,7 +429,7 @@ const money = n => '$' + fmt(Math.round(n));
 const monthly = s => s.services.reduce((a, k) => a + s.fees[k], 0);
 const opened = (s, key) => daysAgo(1.3 + [...key].reduce((a, c) => a + c.charCodeAt(0), s.id * 7) % 9);
 const covers = (s, t) => t === 'am' || (t === 'design' ? !!s.url : s.services.includes(t));
-const owns = (uid, s) => member(uid).team === 'director' || ['am', ...SVC_KEYS].some(t => s.owners[t] === uid && covers(s, t));
+const owns = (uid, s) => seesAll(member(uid)) || ['am', ...SVC_KEYS].some(t => s.owners[t] === uid && covers(s, t));
 const av = id => { const u = member(id); return u ? `<span class="mini-av" style="background:${AV_COLORS[(u.id - 1) % AV_COLORS.length]}" title="${esc(u.name)} · ${JOB[u.team]}">${initials(u.name)}</span>` : ''; };
 
 function issuesFor(s) {
@@ -477,7 +479,7 @@ const healthPill = s => { const h = health(s); return `<span class="hl hl-${h}">
 // "Viewing as": 0 means everyone (the manager's view).
 let viewer = 0, showAll = false, attnTeam = '', attnAll = false;
 const mine = s => !viewer || owns(viewer, s);
-const myIssue = i => !viewer || member(viewer).team === 'director' || i.owner === viewer;
+const myIssue = i => !viewer || seesAll(member(viewer)) || i.owner === viewer;
 function setViewer(id) {
   viewer = id; showAll = false; attnTeam = ''; attnAll = false;
   const u = member(id || 1), a = document.getElementById('avatar');
@@ -501,7 +503,7 @@ function attentionCard() {
   const n = sev => all.filter(i => i.sev === sev).length;
   const chip = (k, l) => `<button class="fchip ${attnTeam === k ? 'on' : ''}" onclick="attnTeam='${k}';attnAll=false;render()">${l}<b>${k ? all.filter(i => i.team === k).length : all.length}</b></button>`;
   const shown = attnAll ? list : list.slice(0, 5);
-  const who = viewer && member(viewer).team !== 'director' ? `Assigned to ${esc(member(viewer).name)}. ` : 'Every team. ';
+  const who = viewer && !seesAll(member(viewer)) ? `Assigned to ${esc(member(viewer).name)}. ` : 'Every team. ';
   return `<div class="card attn">
     <div class="card-head"><div><h2>Needs attention</h2><p>${who}<span class="c-down">■</span> ${n('critical')} urgent &nbsp;<span class="c-warn">■</span> ${n('warning')} this week &nbsp;<span style="color:#94a3b8">■</span> ${n('info')} when you can</p></div>
       <div class="chips">${chip('', 'All')}${Object.entries(TEAMS).map(([k, l]) => chip(k, l)).join('')}</div></div>
@@ -571,7 +573,7 @@ function viewDashboard(params) {
   const risky = sites.filter(s => health(s) === 'red' || daysTo(s.account.renewal) <= 30 || daysSince(s.account.lastContact) >= 60);
   const renew = sites.filter(s => daysTo(s.account.renewal) <= 30);
   const urgent = allIssues().filter(i => i.sev === 'critical').length;
-  const my = viewer && member(viewer).team !== 'director' && !showAll;
+  const my = viewer && !seesAll(member(viewer)) && !showAll;
   return `
   ${attentionCard()}
   ${sitesList(params, 'dashboard', my ? 'My clients' : 'All client websites', my ? `Clients where ${esc(member(viewer).name)} is on the team. Problems first.` : 'Problems first. Click a row to open the client.')}
@@ -628,7 +630,7 @@ function viewSites(params) {
 
 function sitesList(params, base, heading = '', note = '') {
   const q = (params.get('q') || '').toLowerCase(), st = params.get('status') || '', seo = params.get('seo') || '', svc = params.get('svc') || '', ssl = params.get('ssl') === '1', hl = params.get('health') || '';
-  const scoped = viewer && member(viewer).team !== 'director';
+  const scoped = viewer && !seesAll(member(viewer));
   const pool = scoped && !showAll ? sites.filter(mine) : sites;
   const rows = problemsFirst(pool).filter(s =>
     (!q || [s.name, s.url, s.contact, s.phone].join(' ').toLowerCase().includes(q)) &&
@@ -660,7 +662,7 @@ function sitesList(params, base, heading = '', note = '') {
       <span class="count">${rows.length} of ${pool.length} clients</span>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Status</th><th title="Red: something urgent. Amber: needs work this week. Green: all good.">Health</th><th>Name</th><th class="num">Response</th><th>SSL expires</th><th>Services</th><th title="Account manager">Manager</th><th>Contact</th><th></th></tr></thead>
+      <thead><tr><th>Status</th><th title="Red: something urgent. Amber: needs work this week. Green: all good.">Health</th><th>Name</th><th class="num">Response</th><th>SSL expires</th><th>Services</th><th title="Client manager">Manager</th><th>Contact</th><th></th></tr></thead>
       <tbody>${rows.map(s => `
         <tr class="click" onclick="location.hash='site/${s.id}'">
           <td title="${esc(s.status === 'up' ? '' : s.error || '')}">${badge(s.status)}</td>
@@ -785,7 +787,7 @@ function viewSite(id, params) {
     <div class="full"><div class="k">Notes</div>${s.notes ? esc(s.notes) : '<span class="sub">No notes</span>'}</div>
   </div></div></div>`;
 
-  const crew = ['am', 'design', ...SVC_KEYS.filter(k => k !== 'design')].filter(t => covers(s, t)).map(t => { const u = member(s.owners[t]); return `<div>${av(u.id)}<span><b>${esc(u.name)}</b><div class="sub">${t === 'am' ? 'Account manager' : t === 'design' ? 'Website care' : SERVICES[t].label}</div></span></div>`; }).join('');
+  const crew = ['am', 'design', ...SVC_KEYS.filter(k => k !== 'design')].filter(t => covers(s, t)).map(t => { const u = member(s.owners[t]); return `<div>${av(u.id)}<span><b>${esc(u.name)}</b><div class="sub">${t === 'am' ? 'Client manager' : t === 'design' ? 'Website care' : SERVICES[t].label}</div></span></div>`; }).join('');
   const panels = [web, seoP, adsP, socP].filter(Boolean);
   const tl = timelineOf(s);
   return `
@@ -840,19 +842,19 @@ function viewTeam() {
   <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, what they work on, access (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
   <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Works on</th><th class="num">Clients</th><th>Open items</th><th class="num">Fees looked after</th><th>Access</th><th>Alerts</th><th></th></tr></thead><tbody>
   ${TEAM.map(u => {
-    const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => u.team === 'director' || i.owner === u.id), c = sev => mi.filter(i => i.sev === sev).length;
-    const fees = cl.reduce((a, s) => a + (['am', 'director'].includes(u.team) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
+    const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id), c = sev => mi.filter(i => i.sev === sev).length;
+    const fees = cl.reduce((a, s) => a + ((u.team === 'am' || seesAll(u)) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
     return `<tr><td><div style="display:flex;gap:10px;align-items:center">${av(u.id)}<div><b>${esc(u.name)}</b><div class="sub">${esc(u.email)}</div></div></div></td>
-    <td><span class="svc svc-${u.team === 'director' ? 'am' : u.team}">${JOB[u.team]}</span></td>
-    <td class="num">${u.team === 'director' ? 'All ' : ''}${cl.length}</td>
+    <td><span class="svc svc-${seesAll(u) ? 'am' : u.team}">${JOB[u.team]}</span></td>
+    <td class="num">${seesAll(u) ? 'All ' : ''}${cl.length}</td>
     <td>${c('critical') ? `<span class="c-down"><b>${c('critical')}</b> urgent</span> · ` : ''}${c('warning')} this week · <span class="sub">${c('info')} later</span></td>
     <td class="num">${money(fees)}/mo</td>
     <td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
     <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td>
-    <td>${u.team !== 'director' ? `<button class="iconbtn" onclick="setViewer(${u.id})">View as</button>` : ''}</td></tr>`; }).join('')}
+    <td>${!seesAll(u) ? `<button class="iconbtn" onclick="setViewer(${u.id})">View as</button>` : ''}</td></tr>`; }).join('')}
   </tbody></table></div></div>
   <div class="card"><div class="card-body sub">
-    Every client has an <b style="color:var(--text)">account manager</b>, a <b style="color:var(--text)">web developer</b> for website care, and a lead for each other service they buy. Items in Needs attention go to that person, and each person sees their own clients first.<br><br>
+    Every client has a <b style="color:var(--text)">client manager</b>, a <b style="color:var(--text)">website admin</b> for website care, and a lead for each other service they buy. The <b style="color:var(--text)">administrator</b> and <b style="color:var(--text)">project manager</b> see every client. Items in Needs attention go to that person, and each person sees their own clients first.<br><br>
     <b style="color:var(--text)">Admin</b>: everything, including users, fees and deleting sites. &nbsp;
     <b style="color:var(--text)">Staff</b>: view clients, edit SEO, contacts and notes, log calls, run checks. Only admins see this page.
   </div></div>`;
@@ -951,7 +953,7 @@ function render() {
   }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); closeSearch(); });
-document.getElementById('viewer').innerHTML = '<option value="0">Everyone (manager view)</option>' + TEAM.filter(u => u.team !== 'director').map(u => `<option value="${u.id}">${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
+document.getElementById('viewer').innerHTML = '<option value="0">Everyone (manager view)</option>' + TEAM.filter(u => !seesAll(u)).map(u => `<option value="${u.id}">${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
 render();
 
 // ---------------------------------------------------------------------------
@@ -971,7 +973,7 @@ function search() {
       const score = n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : u.includes(q) ? 3
         : norm(s.contact).includes(q) || norm(s.email).includes(q) || (digits.length > 2 && norm(s.phone).replace(/\D/g, '').includes(digits)) ? 4
         : q.length > 2 && s.services.some(k => norm(SERVICES[k].label).includes(q) || norm(SERVICES[k].short).startsWith(q)) ? 5
-        : q.length > 2 && TEAM.some(u => u.team !== 'director' && norm(u.name).includes(q) && owns(u.id, s)) ? 6 : 9;
+        : q.length > 2 && TEAM.some(u => !seesAll(u) && norm(u.name).includes(q) && owns(u.id, s)) ? 6 : 9;
       return { s, score };
     }).filter(x => x.score < 9).sort((a, b) => a.score - b.score || ORDER[a.s.status] - ORDER[b.s.status] || a.s.name.localeCompare(b.s.name)).map(x => x.s);
   }
