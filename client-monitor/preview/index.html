@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Client Website Monitor · Digital Movement</title>
-<meta name="claude:search" content="Clickable mock-up of an internal client dashboard for a web agency, with demo data. It opens on a Needs attention list for every team (website, SEO, Google Ads, socials, client managers), with each item's owner and age, above the list of client sites with red, amber or green health lights. A Viewing as switch shows one person's clients and to-dos. Each client page has uptime and SSL, plus panels for website care, Search Console numbers, ad spend against budget, social posting, fees and renewals, and a notes timeline. A New button assigns tasks (also straight from a Needs attention item) and adds a client website or a website project in development with onboarding tasks; a Tasks page lists them by person and due date. A Calendar shows Philippine holidays (the team's days off) and Australian public holidays (when clients are closed) alongside task due dates, renewals, launches and SSL expiry. A collapsed overview shows monthly fees, fees at risk, a status board and the slowest sites. Like an agency account-health or client-success board.">
+<meta name="claude:search" content="Clickable mock-up of an internal client dashboard for a web agency, with demo data. It opens on a Needs attention list for every team (website, SEO, Google Ads, socials, client managers), with each item's owner and age, above sortable, filterable Live Sites with red, amber or green health lights. Dev Sites tracks projects being built by phase, progress and launch date. Each client page has uptime and SSL, tracking-code checks, panels for website care, Search Console, ad spend, social posting, fees and renewals, files and a notes timeline, and an Edit form for client contact details. A New button assigns tasks with attachments and adds websites or dev projects; a calendar shows Philippine and Australian holidays alongside due dates.">
 <style>
   :root {
     --bg: #f8fafc; --card: #fff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
@@ -173,6 +173,24 @@
   .tabs button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
   .grid + .grid { margin-top: 20px; }
   [hidden] { display: none !important; }
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { color: var(--accent); }
+  th.sortable .arr { margin-left: 5px; font-size: 10px; color: #cbd5e1; }
+  th.sortable.sorted { color: var(--primary); } th.sortable.sorted .arr { color: var(--accent); }
+  .toolbar .sortsel { font-weight: 600; }
+  .toolbar .clear { font-size: 13px; }
+  .drop { display: block; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; background: #fafbfc; transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .up { font-size: 22px; color: var(--accent); display: block; line-height: 1; margin-bottom: 4px; }
+  .files { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+  .files li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; background: #fff; }
+  .files .fi { width: 34px; height: 34px; border-radius: 6px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 10px; font-weight: 700; flex: none; overflow: hidden; text-transform: uppercase; }
+  .files .fi img { width: 100%; height: 100%; object-fit: cover; }
+  .files .fn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .files .x { border: 0; background: none; color: var(--muted); font-size: 15px; padding: 2px 6px; }
+  .files .x:hover { color: var(--down-text); }
+  .attach { font-size: 12px; color: var(--muted); }
+  .attach a { color: var(--accent); }
   .holiday-strip { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 16px; border-radius: 10px; background: #fff; border: 1px solid var(--border); font-size: 13.5px; }
   .holiday-strip:hover { border-color: var(--accent); }
   .holiday-strip .go { margin-left: auto; color: var(--accent); font-weight: 600; }
@@ -337,7 +355,8 @@
     <div class="newmenu"><button class="btn big" onclick="toggleNew(event)">＋ New</button>
       <div class="menu" id="newMenu">
         <button onclick="openTaskForm()">☑ Task<span class="sub">Assign work to someone on the team</span></button>
-        <button onclick="openSiteForm()">◍ Website or project<span class="sub">Add a client site, a new build or a client with no site yet</span></button>
+        <button onclick="openSiteForm('live')">◍ Live website<span class="sub">A client site that is already online</span></button>
+        <button onclick="openSiteForm('dev')">⚒ Dev project<span class="sub">A new website we are building</span></button>
       </div></div>
     <div class="avatar" id="avatar" title="Martey Quaye">MQ</div>
   </div>
@@ -345,7 +364,8 @@
 <div class="shell">
   <nav class="side" id="nav">
     <a href="#dashboard" data-nav="dashboard">⌂ <span>Dashboard</span></a>
-    <a href="#sites" data-nav="sites">◍ <span>Sites</span><span class="badge-down" id="navDown"></span></a>
+    <a href="#sites" data-nav="sites">◍ <span>Live Sites</span><span class="badge-down" id="navDown"></span></a>
+    <a href="#dev" data-nav="dev">⚒ <span>Dev Sites</span><span class="badge-count" id="navDev"></span></a>
     <a href="#tasks" data-nav="tasks">☑ <span>Tasks</span><span class="badge-count" id="navTasks"></span></a>
     <a href="#calendar" data-nav="calendar">▦ <span>Calendar</span></a>
     <a href="#team" data-nav="team">⚇ <span>Team</span></a>
@@ -550,6 +570,23 @@ const TASKS = [
   ['Update the monthly report template', null, 3, 4, 'low', 'todo', null, 'Add Search Console and tracking-code sections.'],
   ['Set up the monthly report for Custom 44', 'Custom 44', 3, -4, 'normal', 'done', null, ''],
 ].map(([title, client, to, days, pri, status, issue, notes], i) => ({ id: i + 1, title, siteId: client ? byName(client).id : null, to, by: 1, due: daysFrom(days), pri, status, issue, notes, created: daysAgo(2) }));
+TASKS.find(t => t.title === 'Write 4 blog posts for this month').files = [{ name: 'December blog topics.docx', size: 48213, type: '', by: 3, when: daysAgo(3) }];
+TASKS.find(t => t.title === 'Fix contact form email delivery').files = [{ name: 'form-error-screenshot.png', size: 284113, type: '', by: 1, when: daysAgo(1) }];
+byName('Custom 44').files = [
+  { name: 'Brand guidelines.pdf', size: 2516582, type: '', by: 3, when: daysAgo(40) },
+  { name: 'Logo pack.zip', size: 8808038, type: '', by: 4, when: daysAgo(40) },
+  { name: 'Sitemap and page plan.xlsx', size: 61440, type: '', by: 5, when: daysAgo(12) },
+];
+// Websites in development.
+[
+  { name: 'Summit Roofing Co', url: 'https://summitroofing.com.au', staging: 'staging.summitroofing.com.au', phase: 'Review', launch: daysFrom(9), services: ['design', 'seo'], contact: 'Kate Morris', phone: '0412 555 019', fees: { design: 200, seo: 900, ads: 600, social: 500 } },
+  { name: 'Coastal Kitchens', url: 'https://coastalkitchens.com.au', staging: 'staging.coastalkitchens.com.au', phase: 'Build', launch: daysFrom(24), services: ['design', 'social'], fees: { design: 150, seo: 900, ads: 600, social: 450 } },
+  { name: 'Northside Dental', url: 'https://northsidedental.com.au', staging: 'staging.northsidedental.com.au', phase: 'Design', launch: daysFrom(52), services: ['design', 'seo', 'ads'], contact: 'Dr Lena Park', fees: { design: 250, seo: 1200, ads: 700, social: 500 } },
+  { name: 'Greenway Landscaping', url: 'https://greenwaylandscaping.com.au', staging: 'staging.greenwaylandscaping.com.au', phase: 'Content', launch: daysFrom(-3), services: ['design'], fees: { design: 150, seo: 900, ads: 600, social: 500 } },
+].forEach(o => { const x = buildSite({ ...o, stage: 'dev', since: daysAgo(45), lastContact: daysAgo(6) }); x.isNew = true; sites.push(x); });
+[['Client review of homepage design', 'Northside Dental', 3, 4, 'normal'], ['Load content for the service pages', 'Greenway Landscaping', 7, 1, 'high'],
+ ['Launch checklist: SSL, redirects, sitemap, forms, tracking', 'Summit Roofing Co', 4, 6, 'high'], ['Build the gallery and quote form', 'Coastal Kitchens', 4, 10, 'normal']]
+  .forEach(([title, c, to, d, pri]) => TASKS.push({ id: TASKS.length + 1, title, siteId: byName(c).id, to, by: 1, due: daysFrom(d), pri, status: 'todo', issue: null, notes: '', created: daysAgo(3) }));
 { const h = upcomingHolidays(1)[0], t = TASKS.find(x => x.title === 'Update the monthly report template'); if (h) t.due = new Date(+h.date + 17 * 36e5); }
 
 // ---------------------------------------------------------------------------
@@ -605,6 +642,11 @@ const av = id => { const u = member(id); return u ? `<span class="mini-av" style
 function issuesFor(s) {
   const out = [], has = k => s.services.includes(k);
   const add = (sev, team, key, title, detail, since) => out.push({ s, sev, team, key, title, detail, since: since || opened(s, key), owner: s.owners[team] });
+  if (s.status === 'building' && s.launch) {
+    const dl = daysTo(s.launch);
+    if (dl < 0) add('warning', 'design', 'late', `Launch is ${-dl} day${dl < -1 ? 's' : ''} late`, `Planned for ${date(s.launch)} and still in ${s.phase}. Agree a new date with the client.`, s.launch);
+    else if (dl <= 10 && s.phase !== 'Ready to launch') add('info', 'design', 'launch-soon', `Launches in ${dl} day${dl === 1 ? '' : 's'}`, `Still in ${s.phase}. Work through the launch checklist.`);
+  }
   if (!s.active) return out;
   if (s.url) {
     if (s.status === 'down') add('critical', 'design', 'down', 'Website is down', s.error, s.down_since);
@@ -802,16 +844,54 @@ let overviewOpen = false;
 
 function viewSites(params) {
   return `
-  <div class="crumbs">Sites › List</div>
-  <div class="page-head"><h1>Sites</h1><div class="actions"><button class="btn" onclick="openSiteForm()">＋ Add website or project</button></div></div>
+  <div class="crumbs">Live Sites › List</div>
+  <div class="page-head"><h1>Live Sites</h1><div class="actions"><button class="btn" onclick="openSiteForm('live')">＋ Add website</button></div></div>
   ${sitesList(params, 'sites')}`;
 }
+
+// ---------------------------------------------------------------------------
+// Sorting: click a column heading (again to reverse), or use "Sort by".
+// ---------------------------------------------------------------------------
+function sortList(list, get, dir, tie = x => x.name || x.title || '') {
+  return [...list].sort((a, b) => {
+    const x = get(a), y = get(b);
+    if (x == null && y == null) return String(tie(a)).localeCompare(String(tie(b)));
+    if (x == null) return 1; if (y == null) return -1;
+    const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
+    return c * dir || String(tie(a)).localeCompare(String(tie(b)));
+  });
+}
+const thSort = (label, key, st, fn, cls = '', title = '') => `<th class="sortable ${cls} ${st.k === key ? 'sorted' : ''}" onclick="${fn}('${key}')" title="${title || 'Sort by ' + label.toLowerCase()}" aria-sort="${st.k === key ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}">${label}<span class="arr">${st.k === key ? (st.dir > 0 ? '▲' : '▼') : '↕'}</span></th>`;
+const nextSort = (st, k, defDir = {}) => st.k === k ? { k, dir: -st.dir } : { k, dir: defDir[k] || 1 };
+
+const SITE_SORT = {
+  name: s => s.name.toLowerCase(), status: s => ORDER[s.status], health: s => HORDER[health(s)], response: s => s.last_ms,
+  ssl: s => s.ssl ? +s.ssl : null, services: s => s.services.length, manager: s => member(s.owners.am).name,
+  contact: s => s.contact ? s.contact.toLowerCase() : null, fees: s => monthly(s), renewal: s => +s.account.renewal,
+  tasks: s => TASKS.filter(t => t.siteId === s.id && t.status !== 'done').length, added: s => -s.id,
+};
+const SITE_SORT_LABEL = { problems: 'Problems first', 'name': 'Name A–Z', '-name': 'Name Z–A', health: 'Health (worst first)', response: 'Fastest first', '-response': 'Slowest first',
+  ssl: 'SSL expiring soonest', '-fees': 'Highest monthly fees', fees: 'Lowest monthly fees', renewal: 'Contract renewing soonest', '-services': 'Most services', '-tasks': 'Most open tasks', added: 'Newest first', manager: 'Client manager', contact: 'Contact A–Z' };
+const SITE_DEF_DIR = { fees: -1, services: -1, tasks: -1 };
+let listSort = { k: 'problems', dir: 1 };
+const sortKey = st => (st.dir < 0 ? '-' : '') + st.k;
+function setListSort(k) { listSort = nextSort(listSort, k, SITE_DEF_DIR); render(); }
+function setListSortVal(v) { listSort = v === 'problems' ? { k: 'problems', dir: 1 } : { k: v.replace(/^-/, ''), dir: v[0] === '-' ? -1 : 1 }; render(); }
+const MORE = {
+  slow: ['Slow (over 3 seconds)', s => s.status === 'up' && s.last_ms >= SLOW_MS],
+  tasks: ['Has open tasks', s => TASKS.some(t => t.siteId === s.id && t.status !== 'done')],
+  notasks: ['No open tasks', s => !TASKS.some(t => t.siteId === s.id && t.status !== 'done')],
+  nocontact: ['No client contact', s => !s.contact],
+  renew60: ['Renewing within 60 days', s => daysTo(s.account.renewal) <= 60],
+  files: ['Has files', s => (s.files || []).length > 0],
+};
 
 function sitesList(params, base, heading = '', note = '') {
   const q = (params.get('q') || '').toLowerCase(), st = params.get('status') || '', seo = params.get('seo') || '', svc = params.get('svc') || '', ssl = params.get('ssl') === '1', hl = params.get('health') || '';
   const scoped = viewer && !seesAll(member(viewer));
-  const pool = scoped && !showAll ? sites.filter(mine) : sites;
-  const rows = problemsFirst(pool).filter(s =>
+  const pool = (scoped && !showAll ? sites.filter(mine) : sites).filter(x => x.status !== 'building');
+  const more = params.get('more') || '';
+  const rows = (listSort.k === 'problems' ? problemsFirst(pool) : sortList(pool, SITE_SORT[listSort.k], listSort.dir)).filter(s => (!more || MORE[more][1](s)) &&
     (!q || [s.name, s.url, ...(clientOK() ? [s.contact, s.phone] : [])].join(' ').toLowerCase().includes(q)) &&
     (!st || s.status === st) && (!seo || (s.services.includes('seo') && (seo === 'tracking' ? (!s.tracking.ga4 || s.tracking.ga4Count > 1 || !s.tracking.gsc) : s.seo === seo))) && (!svc || s.services.includes(svc)) && (!ssl || sslSoon(s)) && (!hl || health(s) === hl));
   const opt = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
@@ -829,19 +909,22 @@ function sitesList(params, base, heading = '', note = '') {
   const mineN = scoped ? sites.filter(mine).length : 0;
   return `
   <div class="card list-card">
-    ${heading ? `<div class="card-head"><div><h2>${heading}</h2><p>${note}</p></div></div>` : ''}
+    ${heading ? `<div class="card-head"><div><h2>${heading}</h2><p>${listSort.k === 'problems' ? note : `Sorted by ${(SITE_SORT_LABEL[sortKey(listSort)] || listSort.k).toLowerCase()}. Click a column heading to sort.`}</p></div></div>` : ''}
     <div class="toolbar">
       ${scoped ? `<button class="fchip ${showAll ? '' : 'on'}" onclick="showAll=false;render()">My clients<b>${mineN}</b></button><button class="fchip ${showAll ? 'on' : ''}" onclick="showAll=true;render()">All<b>${sites.length}</b></button>` : ''}
       <input id="q" placeholder="Search name or URL${clientOK() ? ' or contact' : ''}" value="${esc(q)}">
       <select id="fHealth"><option value="">Any health</option>${opt({ red: '● Red: urgent', amber: '● Amber: this week', green: '● Green: all good' }, hl)}</select>
-      <select id="fStatus"><option value="">All statuses</option>${opt(LABEL, st)}</select>
+      <select id="fStatus"><option value="">All statuses</option>${opt(Object.fromEntries(Object.entries(LABEL).filter(([k]) => k !== 'building')), st)}</select>
       <select id="fSvc"><option value="">All services</option>${opt(Object.fromEntries(SVC_KEYS.map(k => [k, SERVICES[k].label])), svc)}</select>
       <select id="fSeo"><option value="">Any SEO status</option>${opt({ ...SEO_LABEL, tracking: 'Tracking code problems' }, seo)}</select>
+      <select id="fMore"><option value="">More filters</option>${opt(Object.fromEntries(Object.entries(MORE).map(([k, v]) => [k, v[0]])), more)}</select>
       <label class="sub"><input type="checkbox" id="fSsl" ${ssl ? 'checked' : ''}> SSL expiring soon</label>
+      <select class="sortsel" onchange="setListSortVal(this.value)" title="Sort the list">${Object.entries(SITE_SORT_LABEL).map(([k, l]) => `<option value="${k}" ${sortKey(listSort) === k || (k === 'problems' && listSort.k === 'problems') ? 'selected' : ''}>Sort: ${l}</option>`).join('')}${SITE_SORT_LABEL[sortKey(listSort)] || listSort.k === 'problems' ? '' : `<option selected>Sort: ${listSort.k} ${listSort.dir > 0 ? '▲' : '▼'}</option>`}</select>
+      ${q || st || seo || svc || ssl || hl || more || listSort.k !== 'problems' ? `<button class="linkbtn clear" onclick="listSort={k:'problems',dir:1};location.hash='${base}'">Clear all</button>` : ''}
       <span class="count">${rows.length} of ${pool.length} clients</span>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Status</th><th title="Red: something urgent. Amber: needs work this week. Green: all good.">Health</th><th>Name</th><th class="num">Response</th><th>SSL expires</th><th>Services</th><th title="Client manager">Manager</th>${clientOK() ? '<th>Contact</th>' : ''}<th></th></tr></thead>
+      <thead><tr>${thSort('Status', 'status', listSort, 'setListSort')}${thSort('Health', 'health', listSort, 'setListSort', '', 'Red: something urgent. Amber: needs work this week. Green: all good. Click to sort.')}${thSort('Name', 'name', listSort, 'setListSort')}${thSort('Response', 'response', listSort, 'setListSort', 'num')}${thSort('SSL expires', 'ssl', listSort, 'setListSort')}${thSort('Services', 'services', listSort, 'setListSort')}${thSort('Manager', 'manager', listSort, 'setListSort', '', 'Client manager. Click to sort.')}${clientOK() ? thSort('Contact', 'contact', listSort, 'setListSort') : ''}<th></th></tr></thead>
       <tbody>${rows.map(s => `
         <tr class="click" onclick="location.hash='site/${s.id}'">
           <td title="${esc(s.status === 'up' ? '' : s.error || '')}">${badge(s.status)}</td>
@@ -852,7 +935,7 @@ function sitesList(params, base, heading = '', note = '') {
           <td>${svcPills(s)}</td>
           <td>${av(s.owners.am)}</td>
           ${!clientOK() ? '' : `<td>${s.contact ? `${esc(s.contact)}<div class="sub">${esc(s.phone || s.email || '')}</div>` : '<span class="sub">—</span>'}</td>`}
-          <td>${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
+          <td class="nw"><button class="iconbtn" onclick="event.stopPropagation();openEditForm(${s.id})" title="Edit ${esc(s.name)}">✎</button> ${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
         </tr>`).join('') || `<tr><td colspan="${clientOK() ? 9 : 8}" class="sub" style="text-align:center;padding:40px">No clients match.</td></tr>`}
       </tbody></table></div>
   </div>`;
@@ -879,7 +962,14 @@ const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 const dueDays = t => Math.round((startOfDay(t.due) - startOfDay(new Date())) / DAY);
 const dueText = t => { const d = dueDays(t); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d === -1 ? 'yesterday' : date(t.due); };
 const taskFor = i => TASKS.find(t => t.siteId === i.s.id && t.issue === i.key && t.status !== 'done');
-let taskFilter = 'open', taskWho = 0;
+let taskFilter = 'open', taskWho = 0, taskPri = '', taskWhen = '', taskClient = 0, taskSort = { k: 'due', dir: 1 };
+const PRI_ORDER = { high: 0, normal: 1, low: 2 }, ST_ORDER = { doing: 0, todo: 1, done: 2 };
+const TASK_SORT = {
+  title: t => t.title.toLowerCase(), client: t => { const s = sites.find(x => x.id === t.siteId); return s ? s.name.toLowerCase() : null; },
+  to: t => member(t.to).name, due: t => +t.due, pri: t => PRI_ORDER[t.pri], status: t => ST_ORDER[t.status],
+};
+function setTaskSort(k) { taskSort = nextSort(taskSort, k); render(); }
+const WHEN = { overdue: ['Overdue', t => dueDays(t) < 0], today: ['Due today', t => dueDays(t) === 0], week: ['Due in the next 7 days', t => dueDays(t) >= 0 && dueDays(t) <= 7], later: ['Due later', t => dueDays(t) > 7], holiday: ['Due on a holiday', t => !!(holidayOn(t.due) || auOn(t.due))] };
 
 function dueCell(t) {
   const d = dueDays(t);
@@ -894,12 +984,13 @@ function dueMain(t, d) {
   if (d === 1) return 'Tomorrow';
   return t.due.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 }
-const sortTasks = list => [...list].sort((a, b) => (a.status === 'done') - (b.status === 'done') || a.due - b.due || ['high', 'normal', 'low'].indexOf(a.pri) - ['high', 'normal', 'low'].indexOf(b.pri));
+const sortTasksDefault = list => [...list].sort((a, b) => (a.status === 'done') - (b.status === 'done') || a.due - b.due || ['high', 'normal', 'low'].indexOf(a.pri) - ['high', 'normal', 'low'].indexOf(b.pri));
 function taskTable(list, withClient = true) {
-  return `<div class="table-wrap"><table><thead><tr><th style="width:36px"></th><th>Task</th>${withClient ? '<th>Client</th>' : ''}<th>Assigned to</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead><tbody>
-  ${sortTasks(list).map(t => { const s = sites.find(x => x.id === t.siteId), u = member(t.to); return `<tr class="${t.status === 'done' ? 'done' : ''}">
+  const sorted = taskSort.k === 'due' && taskSort.dir > 0 ? sortTasksDefault(list) : sortList(list, TASK_SORT[taskSort.k], taskSort.dir);
+  return `<div class="table-wrap"><table><thead><tr><th style="width:36px"></th>${thSort('Task', 'title', taskSort, 'setTaskSort')}${withClient ? thSort('Client', 'client', taskSort, 'setTaskSort') : ''}${thSort('Assigned to', 'to', taskSort, 'setTaskSort')}${thSort('Due', 'due', taskSort, 'setTaskSort')}${thSort('Priority', 'pri', taskSort, 'setTaskSort')}${thSort('Status', 'status', taskSort, 'setTaskSort')}</tr></thead><tbody>
+  ${sorted.map(t => { const s = sites.find(x => x.id === t.siteId), u = member(t.to); return `<tr class="${t.status === 'done' ? 'done' : ''}">
     <td><input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="setTaskStatus(${t.id}, this.checked ? 'done' : 'todo')" title="Mark as done"></td>
-    <td class="wrap"><b>${esc(t.title)}</b>${t.issue ? '<div class="from-issue">⚑ From Needs attention</div>' : ''}${t.notes ? `<div class="sub">${esc(t.notes)}</div>` : ''}</td>
+    <td class="wrap"><b>${esc(t.title)}</b>${t.issue ? '<div class="from-issue">⚑ From Needs attention</div>' : ''}${t.notes ? `<div class="sub">${esc(t.notes)}</div>` : ''}${(t.files || []).length ? `<div class="attach">📎 ${t.files.map(fileLink).join(', ')}</div>` : ''}</td>
     ${withClient ? `<td>${s ? `<a class="ext" href="#site/${s.id}">${esc(s.name)}</a>` : '<span class="sub">Internal</span>'}</td>` : ''}
     <td><div class="who">${av(u.id)} ${esc(u.name)}</div></td>
     <td>${dueCell(t)}</td>
@@ -915,7 +1006,7 @@ function setTaskStatus(id, v) {
 
 function viewTasks() {
   const open = TASKS.filter(t => t.status !== 'done'), done = TASKS.filter(t => t.status === 'done');
-  const list = (taskFilter === 'open' ? open : done).filter(t => !taskWho || t.to === taskWho);
+  const list = (taskFilter === 'open' ? open : done).filter(t => (!taskWho || t.to === taskWho) && (!taskPri || t.pri === taskPri) && (!taskWhen || WHEN[taskWhen][1](t)) && (!taskClient || (taskClient === -1 ? !t.siteId : t.siteId === taskClient)));
   const overdue = open.filter(t => dueDays(t) < 0).length, today = open.filter(t => dueDays(t) === 0).length;
   return `
   <div class="crumbs">Tasks › List</div>
@@ -925,6 +1016,10 @@ function viewTasks() {
       <button class="fchip ${taskFilter === 'open' ? 'on' : ''}" onclick="taskFilter='open';render()">Open<b>${open.length}</b></button>
       <button class="fchip ${taskFilter === 'done' ? 'on' : ''}" onclick="taskFilter='done';render()">Done<b>${done.length}</b></button>
       <select onchange="taskWho=+this.value;render()"><option value="0">Anyone</option>${TEAM.map(u => `<option value="${u.id}" ${taskWho === u.id ? 'selected' : ''}>${esc(u.name)} (${open.filter(t => t.to === u.id).length} open)</option>`).join('')}</select>
+      <select onchange="taskClient=+this.value;render()"><option value="0">Any client</option><option value="-1" ${taskClient === -1 ? 'selected' : ''}>Internal (no client)</option>${[...new Set(TASKS.map(t => t.siteId).filter(Boolean))].map(id => sites.find(x => x.id === id)).sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${x.id}" ${taskClient === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <select onchange="taskPri=this.value;render()"><option value="">Any priority</option>${Object.entries(PRI).map(([k, l]) => `<option value="${k}" ${taskPri === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select onchange="taskWhen=this.value;render()"><option value="">Any due date</option>${Object.entries(WHEN).map(([k, v]) => `<option value="${k}" ${taskWhen === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+      ${taskWho || taskPri || taskWhen || taskClient || taskSort.k !== 'due' || taskSort.dir < 0 ? `<button class="linkbtn clear" onclick="taskWho=0;taskPri='';taskWhen='';taskClient=0;taskSort={k:'due',dir:1};render()">Clear all</button>` : ''}
       <span class="count">${overdue ? `<span class="c-down">${overdue} overdue</span> · ` : ''}${today ? `<span class="c-warn">${today} due today</span> · ` : ''}${list.length} task${list.length === 1 ? '' : 's'}</span>
     </div>
     ${list.length ? taskTable(list) : '<div class="card-body sub">No tasks here.</div>'}
@@ -996,7 +1091,48 @@ function viewCalendar() {
   </div>`;
 }
 
+// Uploads. In the demo files stay in this browser tab; the real app stores them on the server.
+const MAX_MB = 20;
+let pendingFiles = [];
+const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const extOf = n => (n.split('.').pop() || '').slice(0, 4);
+const fileIcon = f => `<span class="fi">${f.url && /^image\//.test(f.type) ? `<img src="${f.url}" alt="">` : esc(extOf(f.name))}</span>`;
+const fileLink = f => f.url ? `<a class="ext" href="${f.url}" target="_blank" rel="noopener" download="${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name);
+const uploadField = (label, hint) => `<div class="field full"><label>${label}</label>
+  <label class="drop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');addFiles(event.dataTransfer.files)">
+    <input type="file" multiple hidden onchange="addFiles(this.files);this.value=''">
+    <span class="up">⇪</span><b>Drop files here</b> or <span class="linkbtn">browse</span><div class="sub">${hint}</div>
+  </label><ul class="files" id="fileList"></ul></div>`;
+function readFiles(list) {
+  const ok = [], big = [];
+  [...list].forEach(f => f.size > MAX_MB * 1048576 ? big.push(f.name) : ok.push({ name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f), by: 1, when: new Date() }));
+  if (big.length) toast(`Too big: ${big.join(', ')}`, `Files can be up to ${MAX_MB} MB each.`, false);
+  return ok;
+}
+function addFiles(list) { pendingFiles.push(...readFiles(list)); drawFiles(); }
+function drawFiles() {
+  const ul = document.getElementById('fileList'); if (!ul) return;
+  ul.innerHTML = pendingFiles.map((f, i) => `<li>${fileIcon(f)}<span class="fn">${esc(f.name)}</span><span class="sub">${fmtSize(f.size)}</span><button type="button" class="x" onclick="pendingFiles.splice(${i},1);drawFiles()" aria-label="Remove ${esc(f.name)}">✕</button></li>`).join('');
+}
+function uploadToSite(id, list) {
+  const s = sites.find(x => x.id === id), files = readFiles(list); if (!files.length) return;
+  (s.files = s.files || []).unshift(...files);
+  timelineOf(s).unshift({ when: new Date(), who: 1, type: 'note', text: `Uploaded ${files.map(f => f.name).join(', ')}.`, private: false });
+  toast(`${files.length} file${files.length > 1 ? 's' : ''} uploaded`, 'Demo only: kept in this browser tab.'); render();
+}
+function filesCard(s) {
+  const own = (s.files || []).map(f => ({ ...f, from: 'Client files' }));
+  const fromTasks = TASKS.filter(t => t.siteId === s.id).flatMap(t => (t.files || []).map(f => ({ ...f, from: 'Task: ' + t.title })));
+  const all = [...own, ...fromTasks].sort((a, b) => b.when - a.when);
+  return `<div class="card"><div class="card-head"><div><h2>Files</h2><p>Briefs, logos, logins sheets and anything else for this client. Up to ${MAX_MB} MB each.</p></div>
+    <label class="btn gray" style="margin-left:auto;cursor:pointer">⇪ Upload<input type="file" multiple hidden onchange="uploadToSite(${s.id}, this.files);this.value=''"></label></div>
+    ${all.length ? `<div class="card-body"><ul class="files" style="margin:0">${all.map(f => `<li>${fileIcon(f)}<span class="fn">${fileLink(f)}<div class="sub">${esc(f.from)}</div></span><span class="sub">${fmtSize(f.size)} · ${esc(member(f.by).name.split(' ')[0])} · ${date(f.when)}</span></li>`).join('')}</ul></div>`
+      : `<div class="card-body"><label class="drop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');uploadToSite(${s.id}, event.dataTransfer.files)"><input type="file" multiple hidden onchange="uploadToSite(${s.id}, this.files);this.value=''"><span class="up">⇪</span><b>Drop files here</b> or <span class="linkbtn">browse</span></label></div>`}
+  </div>`;
+}
+
 function openModal(title, body, saveLabel, onSave) {
+  pendingFiles = [];
   document.getElementById('modalRoot').innerHTML = `<div class="modal-bg" onmousedown="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="modal-head"><h2>${title}</h2><button class="x" onclick="closeModal()" aria-label="Close">✕</button></div>
     <div class="modal-body">${body}</div>
@@ -1028,6 +1164,7 @@ function openTaskForm(siteId = 0, key = '') {
     <div class="field"><label for="tDue">Due</label><input id="tDue" type="date" value="${isoDate(nextWorkday(daysFrom(i && i.sev === 'critical' ? 1 : 3)))}" oninput="dueHint()"><div class="hint" id="tDueHint">Skips weekends and Philippine holidays.</div></div>
     <div class="field"><label for="tPri">Priority</label><select id="tPri">${Object.entries(PRI).map(([k, l]) => `<option value="${k}" ${k === (i && i.sev === 'critical' ? 'high' : 'normal') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="field full"><label for="tNotes">Notes</label><textarea id="tNotes" rows="3" placeholder="Anything they need to know">${esc(i ? i.detail : '')}</textarea></div>
+    ${uploadField('Attachments', 'Screenshots, briefs, documents. Up to ' + MAX_MB + ' MB each.')}
     <label class="field full check"><input type="checkbox" id="tMail" checked> Email them now</label>
   </div>`, 'Assign task', `saveTask('${key}')`);
 }
@@ -1044,14 +1181,14 @@ function saveTask(key) {
   if (!v('tTitle')) return fieldErr('tTitle', 'Say what needs doing.');
   if (!v('tDue')) return fieldErr('tDue', 'Pick a due date.');
   const siteId = +v('tSite') || null, u = member(+v('tTo'));
-  const t = { id: Math.max(0, ...TASKS.map(x => x.id)) + 1, title: v('tTitle'), siteId, to: u.id, by: 1, due: new Date(v('tDue') + 'T17:00'), pri: v('tPri'), status: 'todo', issue: siteId && key ? key : null, notes: v('tNotes'), created: new Date() };
+  const t = { id: Math.max(0, ...TASKS.map(x => x.id)) + 1, title: v('tTitle'), siteId, to: u.id, by: 1, due: new Date(v('tDue') + 'T17:00'), pri: v('tPri'), status: 'todo', issue: siteId && key ? key : null, notes: v('tNotes'), created: new Date(), files: pendingFiles.slice() };
   TASKS.push(t); closeModal();
-  toast(`Task assigned to ${u.name}`, `Due ${dueText(t)}. ${u.name.split(' ')[0]} gets an email and sees it in Tasks. Demo only: not saved.`);
+  toast(`Task assigned to ${u.name}`, `Due ${dueText(t)}.${t.files.length ? ` ${t.files.length} file${t.files.length > 1 ? 's' : ''} attached.` : ''} ${u.name.split(' ')[0]} gets an email and sees it in Tasks. Demo only: not saved.`);
   render();
 }
 
 const FEE_DEFAULT = { design: 150, seo: 900, ads: 600, social: 500 };
-function openSiteForm() {
+function openSiteForm(stage = 'live') {
   closeNew();
   const opts = (team, cur) => TEAM.filter(u => team.includes(u.team)).map(u => `<option value="${u.id}" ${u.id === cur ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
   openModal('New website or project', `<div class="form-grid">
@@ -1061,7 +1198,8 @@ function openSiteForm() {
       <button type="button" data-v="dev" onclick="setStage(this)">In development<span>New build. Checks start at launch</span></button>
       <button type="button" data-v="none" onclick="setStage(this)">No website yet<span>Other services only</span></button></div></div>
     <div class="field"><label for="nUrl">Website address</label><input id="nUrl" placeholder="https://example.com.au"><div class="hint" id="nUrlHint">For a new build, use the address it will launch on.</div></div>
-    <div class="field" id="nLaunchF" hidden><label for="nLaunch">Planned launch</label><input id="nLaunch" type="date" value="${isoDate(daysFrom(45))}"></div>
+    <div class="field" id="nLaunchF" hidden><label for="nLaunch">Planned launch</label><input id="nLaunch" type="date" value="${isoDate(nextWorkday(daysFrom(45)))}"></div>
+    <div class="field" id="nStagingF" hidden><label for="nStaging">Staging site</label><input id="nStaging" placeholder="staging.example.com.au"></div>
     <div class="field full"><label>Services and monthly fees</label><div class="svc-fees" id="nSvc" tabindex="-1">${SVC_KEYS.map(k => `
       <label class="svc-fee"><input type="checkbox" data-k="${k}" ${k === 'design' ? 'checked' : ''}><span class="svc svc-${k}"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label}</span>
         <span class="money-in">$<input type="number" id="fee-${k}" value="${FEE_DEFAULT[k]}" min="0" step="50" onclick="event.preventDefault();this.focus()">/mo</span></label>`).join('')}</div></div>
@@ -1072,14 +1210,17 @@ function openSiteForm() {
     <div class="field"><label for="nEmail">Email</label><input id="nEmail" type="email" placeholder="name@business.com.au"></div>
     <div class="field"><label for="nRenew">Contract renews</label><input id="nRenew" type="date" value="${isoDate(daysFrom(365))}"></div>
     <div class="field full"><label for="nNotes">Notes</label><textarea id="nNotes" rows="2" placeholder="Hosting, logins location, anything the team should know"></textarea></div>
+    ${uploadField('Files', 'Brief, quote, logo, brand guide, sitemap. Up to ' + MAX_MB + ' MB each.')}
     <label class="field full check"><input type="checkbox" id="nTasks" checked> Create onboarding tasks <span class="sub">(kick-off call, backups, tracking set-up, ad and social access, launch checklist)</span></label>
   </div>`, 'Add client', 'saveSite()');
+  if (stage !== 'live') setStage(document.querySelector(`#nStage [data-v="${stage}"]`));
+  document.getElementById('nName').focus();
 }
 function setStage(btn) {
   btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
   const v = btn.dataset.v, url = document.getElementById('nUrl');
   url.disabled = v === 'none'; if (v === 'none') url.value = '';
-  document.getElementById('nLaunchF').hidden = v !== 'dev';
+  document.getElementById('nLaunchF').hidden = v !== 'dev'; document.getElementById('nStagingF').hidden = v !== 'dev';
   document.getElementById('nUrlHint').textContent = v === 'dev' ? 'The address it will launch on.' : v === 'none' ? 'Add it later when there is one.' : 'Checked every 5 minutes from now on.';
 }
 function saveSite() {
@@ -1096,21 +1237,10 @@ function saveSite() {
   } else url = null;
   const services = [...document.querySelectorAll('#nSvc input[type=checkbox]:checked')].map(c => c.dataset.k);
   if (!services.length) return fieldErr('nSvc', 'Pick at least one service.');
-  const s = {
-    id: Math.max(...sites.map(x => x.id)) + 1, name, url, active: stage !== 'dev', isNew: true,
-    status: stage === 'live' ? 'pending' : stage === 'dev' ? 'building' : 'no_website',
-    base: 800, last_ms: null, code: null, checked: null, error: null, down_since: null, failures: 0, ssl: null, issuer: null,
-    seo: 'not_reviewed', contact: v('nContact') || null, phone: v('nPhone') || null, email: v('nEmail') || null, notes: v('nNotes'), uptime: null, services,
-    launch: stage === 'dev' && v('nLaunch') ? new Date(v('nLaunch') + 'T09:00') : null,
-    owners: { am: +v('nAm'), design: +v('nWeb'), seo: byTeam('seo')[0].id, ads: byTeam('ads')[0].id, social: byTeam('social')[0].id },
-    fees: Object.fromEntries(SVC_KEYS.map(k => [k, +document.getElementById('fee-' + k).value || 0])),
-    seoData: { clicks: 0, clicksPrev: 0, impressions: 0, pos: 0, posPrev: 0, top10: 0, indexable: true, sitemap: true, metaMissing: 0 },
-    adsData: { budget: 1000, spent: 0, conv: 0, convPrev: 0, tag: true, disapproved: 0 },
-    socialData: { lastPost: 0, plan: 12, posts: 0, followers: 0, followersDelta: 0 },
-    web: { plugins: 0, core: true, backup: 0, form: true, domain: daysFrom(365), hosting: daysFrom(365) },
-    account: { lastContact: new Date(), renewal: v('nRenew') ? new Date(v('nRenew') + 'T09:00') : daysFrom(365), reportSent: true, since: new Date() },
-    tracking: { ga4: null, ga4Count: 1, gtm: null, gsc: false, bing: false, pixel: null, scanned: null },
-  };
+  const s = buildSite({ name, url, stage, services, contact: v('nContact'), phone: v('nPhone'), email: v('nEmail'), notes: v('nNotes'),
+    launch: stage === 'dev' && v('nLaunch') ? new Date(v('nLaunch') + 'T09:00') : null, staging: stage === 'dev' ? v('nStaging') : '',
+    am: +v('nAm'), web: +v('nWeb'), fees: Object.fromEntries(SVC_KEYS.map(k => [k, +document.getElementById('fee-' + k).value || 0])),
+    renewal: v('nRenew') ? new Date(v('nRenew') + 'T09:00') : null, files: pendingFiles.slice() });
   s._t = [{ when: new Date(), who: 1, type: 'note', text: stage === 'dev' ? 'Added as a new website project.' : 'Added as a new client.', private: false }];
   sites.push(s);
   let made = 0;
@@ -1124,13 +1254,122 @@ function saveSite() {
     if (stage === 'dev') T('Launch checklist: SSL, redirects, sitemap, forms, tracking', s.owners.design, s.launch ? Math.max(1, Math.round((s.launch - NOW) / DAY) - 3) : 30);
   }
   closeModal();
-  toast(`${name} added`, `${stage === 'live' ? 'First check runs within 5 minutes. ' : stage === 'dev' ? 'Checks start when it is marked as launched. ' : ''}${made ? made + ' onboarding tasks assigned. ' : ''}Demo only: not saved.`);
+  toast(`${name} added`, `${stage === 'live' ? 'First check runs within 5 minutes. ' : stage === 'dev' ? 'Checks start when it is marked as launched. ' : ''}${made ? made + ' onboarding tasks assigned. ' : ''}${s.files.length ? s.files.length + ' file' + (s.files.length > 1 ? 's' : '') + ' uploaded. ' : ''}Demo only: not saved.`);
   location.hash = 'site/' + s.id;
 }
+// Edit an existing client: contact details, website, team, fees, contract and monitoring.
+function openEditForm(id, focus = 'eContact') {
+  closeNew();
+  const s = sites.find(x => x.id === id);
+  const opts = (team, cur) => TEAM.filter(u => team.includes(u.team)).map(u => `<option value="${u.id}" ${u.id === cur ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
+  openModal(`Edit ${esc(s.name)}`, `<div class="form-grid">
+    <div class="field full"><label style="font-size:14px">Client contact</label><div class="hint" style="margin-top:-2px">Only Martey, Dean and Arnold can see these details.</div></div>
+    <div class="field"><label for="eContact">Contact name</label><input id="eContact" value="${esc(s.contact || '')}" placeholder="Name"></div>
+    <div class="field"><label for="ePhone">Phone</label><input id="ePhone" type="tel" value="${esc(s.phone || '')}" placeholder="04xx xxx xxx"></div>
+    <div class="field"><label for="eEmail">Email</label><input id="eEmail" type="email" value="${esc(s.email || '')}" placeholder="name@business.com.au"></div>
+    <div class="field"><label for="eRenew">Contract renews</label><input id="eRenew" type="date" value="${isoDate(s.account.renewal)}"></div>
+    <div class="field full" style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px"><label style="font-size:14px">Client and website</label></div>
+    <div class="field"><label for="eName">Client name</label><input id="eName" value="${esc(s.name)}"></div>
+    <div class="field"><label for="eUrl">Website address</label><input id="eUrl" value="${esc(s.url || '')}" placeholder="https://"><div class="hint">Leave empty if they have no website.</div></div>
+    <div class="field"><label for="eAm">Client manager</label><select id="eAm">${opts(['am', 'director', 'pm'], s.owners.am)}</select></div>
+    <div class="field"><label for="eWeb">Website admin</label><select id="eWeb">${opts(['design', 'director', 'pm'], s.owners.design)}</select></div>
+    <div class="field full"><label>Services and monthly fees</label><div class="svc-fees" id="eSvc">${SVC_KEYS.map(k => `
+      <label class="svc-fee"><input type="checkbox" data-k="${k}" ${s.services.includes(k) ? 'checked' : ''}><span class="svc svc-${k}"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label}</span>
+        <span class="money-in">$<input type="number" id="efee-${k}" value="${s.fees[k]}" min="0" step="50" onclick="event.preventDefault();this.focus()">/mo</span></label>`).join('')}</div></div>
+    ${s.status !== 'building' && s.url ? `<label class="field full check"><input type="checkbox" id="eActive" ${s.active ? 'checked' : ''}> Monitor this website (uptime and SSL checks)</label>` : ''}
+    <div class="field full"><label for="eNotes">Notes</label><textarea id="eNotes" rows="3">${esc(s.notes || '')}</textarea></div>
+  </div>`, 'Save changes', `saveEdit(${s.id})`);
+  const f = document.getElementById(focus); if (f) { f.focus(); f.select?.(); }
+}
+function saveEdit(id) {
+  const s = sites.find(x => x.id === id), v = k => document.getElementById(k).value.trim();
+  document.querySelectorAll('.modal .field.bad').forEach(f => { f.classList.remove('bad'); f.querySelector('.err')?.remove(); });
+  const name = v('eName'), email = v('eEmail'), phone = v('ePhone');
+  let url = v('eUrl');
+  if (!name) return fieldErr('eName', 'Enter the client name.');
+  if (sites.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return fieldErr('eName', 'Another client already has this name.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fieldErr('eEmail', 'That does not look like an email address.');
+  if (phone && phone.replace(/\D/g, '').length < 8) return fieldErr('ePhone', 'That phone number looks too short.');
+  if (url) { if (!/^https?:\/\//i.test(url)) url = 'https://' + url; if (!/^https?:\/\/[^\s/]+\.[^\s/]+/.test(url)) return fieldErr('eUrl', 'That does not look like a website address.'); }
+  const services = [...document.querySelectorAll('#eSvc input[type=checkbox]:checked')].map(c => c.dataset.k);
+  if (!services.length) return fieldErr('eSvc', 'Pick at least one service.');
+  const changed = [];
+  const set = (label, before, after, apply) => { if (String(before ?? '') !== String(after ?? '')) { changed.push(label); apply(); } };
+  set('contact name', s.contact, v('eContact') || null, () => s.contact = v('eContact') || null);
+  set('phone', s.phone, phone || null, () => s.phone = phone || null);
+  set('email', s.email, email || null, () => s.email = email || null);
+  set('name', s.name, name, () => s.name = name);
+  set('website', s.url, url || null, () => { s.url = url || null; if (!s.url && s.status !== 'building') s.status = 'no_website'; else if (s.url && s.status === 'no_website') s.status = 'pending'; });
+  set('client manager', s.owners.am, +v('eAm'), () => s.owners.am = +v('eAm'));
+  set('website admin', s.owners.design, +v('eWeb'), () => s.owners.design = +v('eWeb'));
+  set('services', s.services.join(), services.join(), () => s.services = services);
+  SVC_KEYS.forEach(k => set('fees', s.fees[k], +document.getElementById('efee-' + k).value || 0, () => s.fees[k] = +document.getElementById('efee-' + k).value || 0));
+  set('contract renewal', isoDate(s.account.renewal), v('eRenew'), () => s.account.renewal = new Date(v('eRenew') + 'T09:00'));
+  set('notes', s.notes, v('eNotes'), () => s.notes = v('eNotes'));
+  const act = document.getElementById('eActive');
+  if (act) set('monitoring', s.active, act.checked, () => { s.active = act.checked; s.status = act.checked ? (s.status === 'paused' ? 'pending' : s.status) : 'paused'; });
+  closeModal();
+  const list = [...new Set(changed)];
+  if (!list.length) return toast('No changes', 'Nothing was different.');
+  timelineOf(s).unshift({ when: new Date(), who: 1, type: 'note', text: `Updated ${list.join(', ')}.`, private: list.some(x => ['contact name', 'phone', 'email', 'fees', 'contract renewal'].includes(x)) });
+  toast(`${s.name} updated`, `Changed: ${list.join(', ')}. Demo only: not saved.`);
+  render();
+}
+
+function buildSite(o) {
+  const st = o.stage;
+  return {
+    id: Math.max(...sites.map(x => x.id)) + 1, name: o.name, url: o.url, active: st !== 'dev', isNew: true,
+    status: st === 'live' ? 'pending' : st === 'dev' ? 'building' : 'no_website',
+    base: 800, last_ms: null, code: null, checked: null, error: null, down_since: null, failures: 0, ssl: null, issuer: null,
+    seo: 'not_reviewed', contact: o.contact || null, phone: o.phone || null, email: o.email || null, notes: o.notes || '', uptime: null, services: o.services,
+    launch: o.launch || null, phase: st === 'dev' ? (o.phase || 'Planning') : null, staging: o.staging ? (/^https?:\/\//.test(o.staging) ? o.staging : 'https://' + o.staging) : null,
+    owners: { am: o.am || byTeam('am')[0].id, design: o.web || byTeam('design')[0].id, seo: byTeam('seo')[0].id, ads: byTeam('ads')[0].id, social: byTeam('social')[0].id },
+    fees: o.fees,
+    seoData: { clicks: 0, clicksPrev: 0, impressions: 0, pos: 0, posPrev: 0, top10: 0, indexable: true, sitemap: true, metaMissing: 0 },
+    adsData: { budget: 1000, spent: 0, conv: 0, convPrev: 0, tag: true, disapproved: 0 },
+    socialData: { lastPost: 0, plan: 12, posts: 0, followers: 0, followersDelta: 0 },
+    web: { plugins: 0, core: true, backup: 0, form: true, domain: daysFrom(365), hosting: daysFrom(365) },
+    account: { lastContact: o.lastContact || new Date(), renewal: o.renewal || daysFrom(365), reportSent: true, since: o.since || new Date() },
+    tracking: { ga4: null, ga4Count: 1, gtm: null, gsc: false, bing: false, pixel: null, scanned: null },
+    files: o.files || [],
+  };
+}
+const PHASES = ['Planning', 'Design', 'Build', 'Content', 'Review', 'Ready to launch'];
+const phasePct = s => Math.round(PHASES.indexOf(s.phase) / (PHASES.length - 1) * 100);
+const openTasks = s => TASKS.filter(t => t.siteId === s.id && t.status !== 'done').length;
+function setPhase(id, v) { const s = sites.find(x => x.id === id); s.phase = v; toast(`${s.name}: ${v}`, 'Demo only: not saved.'); render(); }
+let devSort = { k: 'launch', dir: 1 };
+const DEV_SORT = { name: s => s.name.toLowerCase(), phase: s => PHASES.indexOf(s.phase), launch: s => s.launch ? +s.launch : null, services: s => s.services.length, manager: s => member(s.owners.am).name, web: s => member(s.owners.design).name, tasks: s => openTasks(s) };
+function setDevSort(k) { devSort = nextSort(devSort, k, { phase: -1, tasks: -1, services: -1 }); render(); }
+const launchCell = s => { if (!s.launch) return '<span class="sub">Not set</span>'; const d = daysTo(s.launch); return `${date(s.launch)}<div class="${d < 0 ? 'c-down' : d <= 7 ? 'c-warn' : 'sub'}">${d < 0 ? `${-d} day${d < -1 ? 's' : ''} late` : d === 0 ? 'Today' : `in ${d} day${d === 1 ? '' : 's'}`}</div>`; };
+const progressBar = s => `<div style="display:flex;align-items:center;gap:8px;min-width:130px"><div class="bar" style="flex:1;margin:0"><div class="fill" style="width:${phasePct(s)}%;background:var(--accent)"></div></div><span class="sub">${phasePct(s)}%</span></div>`;
+const phaseSelect = s => `<select class="st-sel" onclick="event.stopPropagation()" onchange="setPhase(${s.id}, this.value)">${PHASES.map(p => `<option ${s.phase === p ? 'selected' : ''}>${p}</option>`).join('')}</select>`;
+
+function viewDev() {
+  const all = sites.filter(x => x.status === 'building'), list = sortList(all, DEV_SORT[devSort.k], devSort.dir);
+  const late = all.filter(x => x.launch && daysTo(x.launch) < 0).length, soon = all.filter(x => x.launch && daysTo(x.launch) >= 0 && daysTo(x.launch) <= 14).length;
+  return `
+  <div class="crumbs">Dev Sites › List</div>
+  <div class="page-head"><h1>Dev Sites</h1><div class="actions"><button class="btn" onclick="openSiteForm('dev')">＋ New project</button></div></div>
+  <div class="card list-card">
+    <div class="card-head"><div><h2>Websites in development</h2><p>New builds before launch. Uptime and SSL checks start when a site is marked as launched, and it moves to Live Sites.</p></div>
+      <div class="chips"><span class="sub">${all.length} project${all.length === 1 ? '' : 's'}${soon ? ` · <span class="c-warn">${soon} launching in 14 days</span>` : ''}${late ? ` · <span class="c-down">${late} late</span>` : ''}</span></div></div>
+    <div class="table-wrap"><table><thead><tr>${thSort('Project', 'name', devSort, 'setDevSort')}${thSort('Phase', 'phase', devSort, 'setDevSort')}<th>Progress</th>${thSort('Launch', 'launch', devSort, 'setDevSort')}${thSort('Services', 'services', devSort, 'setDevSort')}${thSort('Manager', 'manager', devSort, 'setDevSort')}${thSort('Website admin', 'web', devSort, 'setDevSort')}${thSort('Open tasks', 'tasks', devSort, 'setDevSort', 'num')}<th></th></tr></thead><tbody>
+    ${list.map(x => `<tr class="click" onclick="location.hash='site/${x.id}'">
+      <td class="wrap"><b>${esc(x.name)}</b><div class="sub">${esc(host(x.url) || '')}${x.staging ? ` · <a class="ext" href="${esc(x.staging)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">staging ↗</a>` : ''}</div></td>
+      <td>${phaseSelect(x)}</td><td>${progressBar(x)}</td><td>${launchCell(x)}</td><td>${svcPills(x)}</td>
+      <td>${av(x.owners.am)}</td><td>${av(x.owners.design)}</td>
+      <td class="num">${openTasks(x) || '<span class="sub">0</span>'}</td>
+      <td><button class="iconbtn" onclick="event.stopPropagation();launchSite(${x.id})" title="Mark as launched">🚀 Launch</button></td></tr>`).join('') || '<tr><td colspan="9" class="sub" style="text-align:center;padding:40px">No websites in development.</td></tr>'}
+    </tbody></table></div>
+  </div>`;
+}
+
 function launchSite(id) {
   const s = sites.find(x => x.id === id);
-  Object.assign(s, { status: 'pending', active: true, launch: s.launch || new Date() });
-  toast(`${s.name} is live`, 'Uptime and SSL checks start now. Demo only: not saved.');
+  Object.assign(s, { status: 'pending', active: true, launch: s.launch || new Date(), phase: null });
+  toast(`${s.name} is live`, 'Moved to Live Sites. Uptime and SSL checks start now. Demo only: not saved.');
   render();
 }
 
@@ -1239,7 +1478,7 @@ function viewSite(id, params) {
 
   const lc = daysSince(s.account.lastContact), rn = daysTo(s.account.renewal);
   const acc = `<div class="card">${head('am', 'Account', 'Billing and CRM')}<div class="card-body"><div class="kv">
-    <div><div class="k">Client contact</div>${esc(s.contact || '—')}${s.phone ? `<div class="sub">${esc(s.phone)}</div>` : ''}${s.email ? `<div><a class="ext" href="mailto:${esc(s.email)}">${esc(s.email)}</a></div>` : ''}</div>
+    <div><div class="k">Client contact <button class="linkbtn" style="font-size:12px;margin-left:4px" onclick="openEditForm(${s.id}, 'eContact')">Edit</button></div>${esc(s.contact || '—')}${s.phone ? `<div class="sub">${esc(s.phone)}</div>` : ''}${s.email ? `<div><a class="ext" href="mailto:${esc(s.email)}">${esc(s.email)}</a></div>` : ''}</div>
     <div><div class="k">Monthly fees</div><b>${money(monthly(s))}</b><div class="sub">${SVC_KEYS.filter(has).map(k => `${SERVICES[k].short} ${money(s.fees[k])}`).join(' · ')}</div></div>
     <div><div class="k">Last contact</div><span class="${lc >= 60 ? 'c-down' : ''}">${lc ? lc + ' days ago' : 'Today'}</span><div class="sub">${date(s.account.lastContact)}</div></div>
     <div><div class="k">Monthly report</div>${s.account.reportSent ? '<span class="c-up">✓ Sent</span>' : '<span class="c-warn">Not sent yet</span>'}</div>
@@ -1253,15 +1492,16 @@ function viewSite(id, params) {
   const panels = [web, seoP, adsP, socP].filter(Boolean);
   const tl = timelineOf(s).filter(e => clientOK() || !e.private);
   return `
-  <div class="crumbs"><a href="#sites">Sites</a> › ${esc(s.name)} › View</div>
+  <div class="crumbs">${s.status === 'building' ? '<a href="#dev">Dev Sites</a>' : '<a href="#sites">Live Sites</a>'} › ${esc(s.name)} › View</div>
   <div class="page-head"><h1>${esc(s.name)}</h1>${healthPill(s)}<div class="actions">
     ${s.status === 'building' ? `<button class="btn" onclick="launchSite(${s.id})">🚀 Mark as launched</button>` : ''}
     <button class="btn gray" onclick="openTaskForm(${s.id})">＋ Task</button>
     ${s.active && s.url ? `<button class="btn" onclick="checkNow(${s.id})">⟳ Check now</button>` : ''}
-    <button class="btn" onclick="toast('Edit','Staff can edit SEO status and notes. Admins can also change the name, URL, owners and the monitoring switch. Contact and fees: Dean, Martey and Arnold only.')">Edit</button></div></div>
+    <button class="btn" onclick="openEditForm(${s.id})">✎ Edit</button></div></div>
   <div class="card"><div class="card-head"><h2>Status</h2></div><div class="card-body"><div class="kv">
     <div><div class="k">Status</div>${badge(s.status)}</div>
-    ${s.status === 'building' ? `<div><div class="k">Planned launch</div>${s.launch ? date(s.launch) : '<span class="sub">Not set</span>'}</div><div class="full sub">Uptime and SSL checks start when the site is marked as launched.</div>` : ''}
+    ${s.status === 'building' ? `<div><div class="k">Phase</div>${phaseSelect(s)}</div><div><div class="k">Progress</div>${progressBar(s)}</div><div><div class="k">Planned launch</div>${launchCell(s)}</div>
+    <div><div class="k">Staging site</div>${s.staging ? `<a class="ext" href="${esc(s.staging)}" target="_blank" rel="noopener">${esc(host(s.staging))} ↗</a>` : '<span class="sub">Not set</span>'}</div><div class="full sub">Uptime and SSL checks start when the site is marked as launched, and it moves to Live Sites.</div>` : ''}
     <div><div class="k">Website</div>${s.url ? `<a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(host(s.url))}</a>` : '<span class="sub">No website yet</span>'}</div>
     <div><div class="k">Last checked</div>${since(s.checked)}</div>
     <div><div class="k">Response time</div>${ms(s.last_ms)}</div>
@@ -1274,6 +1514,7 @@ function viewSite(id, params) {
     ${is.length ? is.sort((x, y) => SEV[x.sev] - SEV[y.sev]).map(i => issueRow(i, false)).join('') : '<div class="empty-ok">✓ Nothing open for this client.</div>'}</div>
   ${(st => `<div class="card"><div class="card-head"><div><h2>Tasks</h2><p>${st.filter(t => t.status !== 'done').length} open for this client.</p></div><button class="btn gray" style="margin-left:auto" onclick="openTaskForm(${s.id})">＋ Add task</button></div>
     ${st.length ? taskTable(st, false) : '<div class="card-body sub">No tasks for this client yet.</div>'}</div>`)(TASKS.filter(t => t.siteId === s.id))}
+  ${filesCard(s)}
   <div class="card"><div class="card-head"><div><h2>Services and team</h2><p>What this client uses us for, and who looks after it. Click a service to switch it on or off.</p></div></div><div class="card-body">
     <div style="display:flex;flex-wrap:wrap;gap:10px">${SVC_KEYS.map(k => has(k)
       ? `<button class="svc svc-${k}" onclick="toggleService(${s.id},'${k}')"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label} ✓</button>`
@@ -1302,19 +1543,26 @@ function viewSite(id, params) {
     </tbody></table></div></div>`;
 }
 
+let teamSort = { k: 'name', dir: 1 };
+const TEAM_SORT = { name: r => r.u.name, job: r => JOB[r.u.team], clients: r => r.cl.length, open: r => r.mi.filter(i => i.sev === 'critical').length * 1000 + r.mi.filter(i => i.sev === 'warning').length, tasks: r => r.tasks, fees: r => r.fees, access: r => r.u.role };
+function setTeamSort(k) { teamSort = nextSort(teamSort, k, { clients: -1, open: -1, tasks: -1, fees: -1 }); render(); }
 function viewTeam() {
   const iss = allIssues();
   return `
   <div class="crumbs">Team › List</div>
   <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, what they work on, access (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
-  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Works on</th><th class="num">Clients</th><th>Open items</th>${clientOK() ? '<th class="num">Fees looked after</th>' : ''}<th>Access</th><th>Alerts</th></tr></thead><tbody>
-  ${TEAM.map(u => {
-    const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id), c = sev => mi.filter(i => i.sev === sev).length;
+  <div class="card"><div class="table-wrap"><table><thead><tr>${thSort('Name', 'name', teamSort, 'setTeamSort')}${thSort('Works on', 'job', teamSort, 'setTeamSort')}${thSort('Clients', 'clients', teamSort, 'setTeamSort', 'num')}${thSort('Open items', 'open', teamSort, 'setTeamSort')}${thSort('Open tasks', 'tasks', teamSort, 'setTeamSort', 'num')}${clientOK() ? thSort('Fees looked after', 'fees', teamSort, 'setTeamSort', 'num') : ''}${thSort('Access', 'access', teamSort, 'setTeamSort')}<th>Alerts</th></tr></thead><tbody>
+  ${sortList(TEAM.map(u => {
+    const cl = sites.filter(s => owns(u.id, s)), mi = iss.filter(i => seesAll(u) || i.owner === u.id);
     const fees = cl.reduce((a, s) => a + ((u.team === 'am' || seesAll(u)) ? monthly(s) : s.services.includes(u.team) ? s.fees[u.team] : 0), 0);
+    return { u, cl, mi, fees, name: u.name, tasks: TASKS.filter(t => t.to === u.id && t.status !== 'done').length };
+  }), TEAM_SORT[teamSort.k], teamSort.dir).map(({ u, cl, mi, fees, tasks }) => {
+    const c = sev => mi.filter(i => i.sev === sev).length;
     return `<tr><td><div style="display:flex;gap:10px;align-items:center">${av(u.id)}<div><b>${esc(u.name)}</b><div class="sub">${esc(u.email)}</div></div></div></td>
     <td><span class="svc svc-${seesAll(u) ? 'am' : u.team}">${JOB[u.team]}</span></td>
     <td class="num">${seesAll(u) ? 'All ' : ''}${cl.length}</td>
     <td>${c('critical') ? `<span class="c-down"><b>${c('critical')}</b> urgent</span> · ` : ''}${c('warning')} this week · <span class="sub">${c('info')} later</span></td>
+    <td class="num">${tasks ? `<a class="ext" href="#tasks" onclick="taskWho=${u.id};taskFilter='open'">${tasks}</a>` : '<span class="sub">0</span>'}</td>
     ${clientOK() ? `<td class="num">${money(fees)}/mo</td>` : ''}
     <td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
     <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td></tr>`; }).join('')}
@@ -1402,13 +1650,14 @@ function render() {
   const params = new URLSearchParams(query || '');
   const [view, arg] = path.split('/');
   const app = document.getElementById('app');
-  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'tasks' ? viewTasks() : view === 'calendar' ? viewCalendar() : view === 'team' ? viewTeam() : view === 'email' ? viewEmail(params) : viewDashboard(params);
-  const active = view === 'site' ? 'sites' : (['sites', 'tasks', 'calendar', 'team', 'email'].includes(view) ? view : 'dashboard');
+  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'dev' ? viewDev() : view === 'tasks' ? viewTasks() : view === 'calendar' ? viewCalendar() : view === 'team' ? viewTeam() : view === 'email' ? viewEmail(params) : viewDashboard(params);
+  const active = view === 'site' ? (sites.find(x => x.id === +arg)?.status === 'building' ? 'dev' : 'sites') : (['sites', 'dev', 'tasks', 'calendar', 'team', 'email'].includes(view) ? view : 'dashboard');
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === active));
   const d = count('down'); document.getElementById('navDown').textContent = d ? `${d} down` : '';
   document.getElementById('navDown').style.display = d ? '' : 'none';
   const ot = TASKS.filter(t => t.status !== 'done').length, nt = document.getElementById('navTasks');
   nt.textContent = ot ? `${ot} open` : ''; nt.style.display = ot ? '' : 'none';
+  const nd = sites.filter(x => x.status === 'building').length, ndv = document.getElementById('navDev'); ndv.textContent = nd || ''; ndv.style.display = nd ? '' : 'none';
 
   if (document.getElementById('q')) {
     const base = view === 'sites' ? 'sites' : 'dashboard';
@@ -1419,13 +1668,14 @@ function render() {
       const svc = document.getElementById('fSvc').value; if (svc) p.set('svc', svc);
       const seo = document.getElementById('fSeo').value; if (seo) p.set('seo', seo);
       const hl = document.getElementById('fHealth').value; if (hl) p.set('health', hl);
+      const mo = document.getElementById('fMore').value; if (mo) p.set('more', mo);
       if (document.getElementById('fSsl').checked) p.set('ssl', '1');
       window.history.replaceState(null, '', '#' + base + (p.toString() ? '?' + p : ''));
       render();
       const el = document.getElementById('q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
     };
     document.getElementById('q').addEventListener('input', update);
-    ['fStatus', 'fSvc', 'fSeo', 'fSsl', 'fHealth'].forEach(id => document.getElementById(id).addEventListener('change', update));
+    ['fStatus', 'fSvc', 'fSeo', 'fSsl', 'fHealth', 'fMore'].forEach(id => document.getElementById(id).addEventListener('change', update));
   }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); closeSearch(); });
