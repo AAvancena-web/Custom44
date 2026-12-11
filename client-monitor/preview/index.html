@@ -55,7 +55,7 @@
   .head-right { display: flex; align-items: center; gap: 14px; margin-left: auto; flex: none; }
   .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--brand-grad); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
   .shell { display: flex; }
-  nav.side { width: 260px; padding: 28px 16px; flex: none; }
+  nav.side { width: 260px; padding: 28px 16px; flex: none; position: sticky; top: 96px; align-self: flex-start; height: calc(100vh - 96px); overflow-y: auto; box-sizing: border-box; }
   nav.side a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; color: #334155; font-weight: 500; margin-bottom: 4px; }
   nav.side a:hover { background: var(--gray-soft); }
   nav.side a.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
@@ -332,7 +332,7 @@
   @media (max-width: 1100px) { .panels { grid-template-columns: 1fr; } }
   @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, 1fr); } .kv { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 800px) {
-    .shell { flex-direction: column; } nav.side { width: auto; display: flex; gap: 4px; padding: 10px 12px; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--border); }
+    .shell { flex-direction: column; } nav.side { position: static; height: auto; width: auto; display: flex; gap: 4px; padding: 10px 12px; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--border); }
     nav.side a { margin: 0; white-space: nowrap; padding: 7px 10px; } nav.side .sep { display: none; }
     main { padding: 20px 14px; } header.top { height: auto; flex-wrap: wrap; padding: 12px 14px; gap: 10px; } .brand { width: auto; } .search { order: 3; flex-basis: 100%; } .search-box { height: 54px; } .search-box input { font-size: 17px; } .search-box kbd, .results .keys { display: none; } .avatar { width: 34px; height: 34px; } .stats { gap: 12px; } .stat { padding: 16px; } .kv { grid-template-columns: 1fr 1fr; } .viewas > span { display: none; } .viewas select { max-width: 170px; } .issue { flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; } .issue .it { flex-basis: calc(100% - 30px); } .issue .tp { width: auto; margin-left: 24px; } .metrics { grid-template-columns: 1fr 1fr; } .chips { margin-left: 0; }
   }
@@ -447,11 +447,8 @@ const TEAM = [
   { id: 6, name: 'Pierre San Jose', email: 'pierre@ouragency.com.au', role: 'staff', team: 'ads', alerts: true },
   { id: 7, name: 'Rey Beltran', email: 'rey@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
   { id: 8, name: 'Ryan Melarin', email: 'ryan@ouragency.com.au', role: 'staff', team: 'social', alerts: false },
-  // Developers (India team): build new websites. No login to this dashboard; tasks reach them by email.
-  // Placeholder names until the real ones are added.
-  { id: 9, name: 'Developer 1', email: 'dev1@ouragency.com.au', role: 'none', team: 'dev', alerts: false, noLogin: true },
-  { id: 10, name: 'Developer 2', email: 'dev2@ouragency.com.au', role: 'none', team: 'dev', alerts: false, noLogin: true },
-  { id: 11, name: 'Developer 3', email: 'dev3@ouragency.com.au', role: 'none', team: 'dev', alerts: false, noLogin: true },
+  // Devs (India team): one shared entry. Builds new websites. No login to this dashboard; tasks reach them by email.
+  { id: 9, name: 'Devs', email: 'devs@ouragency.com.au', role: 'none', team: 'dev', alerts: false, noLogin: true },
 ];
 // The administrator and project manager oversee every client.
 const seesAll = u => u.team === 'director' || u.team === 'pm';
@@ -462,7 +459,7 @@ const ACCESS_NAMES = CLIENT_ACCESS.map(u => u.name.split(' ')[0]).join(', ').rep
 const DEV_COLORS = ['#0e7490', '#0369a1', '#4d7c0f'];
 const AV_COLORS = ['#321f4f', '#d81e78', '#7c3aed', '#0f766e', '#ea580c', '#2563eb', '#b45309', '#be185d'];
 const member = id => TEAM.find(u => u.id === id);
-const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const initials = n => n === 'Devs' ? 'DV' : n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
 const DAY = 864e5, daysAgo = d => new Date(+NOW - d * DAY), daysFrom = d => new Date(+NOW + d * DAY);
 const DOM = NOW.getDate(), DIM = new Date(NOW.getFullYear(), NOW.getMonth() + 1, 0).getDate();
@@ -586,13 +583,13 @@ byName('Custom 44').files = [
 // Websites in development.
 [
   { name: 'Summit Roofing Co', url: 'https://summitroofing.com.au', staging: 'staging.summitroofing.com.au', phase: 'Review', launch: daysFrom(9), services: ['design', 'seo'], dev: 9, contact: 'Kate Morris', phone: '0412 555 019', fees: { design: 200, seo: 900, ads: 600, social: 500 } },
-  { name: 'Coastal Kitchens', url: 'https://coastalkitchens.com.au', staging: 'staging.coastalkitchens.com.au', phase: 'Build', launch: daysFrom(24), services: ['design', 'social'], dev: 10, fees: { design: 150, seo: 900, ads: 600, social: 450 } },
-  { name: 'Northside Dental', url: 'https://northsidedental.com.au', staging: 'staging.northsidedental.com.au', phase: 'Design', launch: daysFrom(52), services: ['design', 'seo', 'ads'], dev: 11, contact: 'Dr Lena Park', fees: { design: 250, seo: 1200, ads: 700, social: 500 } },
+  { name: 'Coastal Kitchens', url: 'https://coastalkitchens.com.au', staging: 'staging.coastalkitchens.com.au', phase: 'Build', launch: daysFrom(24), services: ['design', 'social'], dev: 9, fees: { design: 150, seo: 900, ads: 600, social: 450 } },
+  { name: 'Northside Dental', url: 'https://northsidedental.com.au', staging: 'staging.northsidedental.com.au', phase: 'Design', launch: daysFrom(52), services: ['design', 'seo', 'ads'], dev: 9, contact: 'Dr Lena Park', fees: { design: 250, seo: 1200, ads: 700, social: 500 } },
   { name: 'Greenway Landscaping', url: 'https://greenwaylandscaping.com.au', staging: 'staging.greenwaylandscaping.com.au', phase: 'Content', launch: daysFrom(-3), services: ['design'], dev: 9, fees: { design: 150, seo: 900, ads: 600, social: 500 } },
 ].forEach(o => { const x = buildSite({ ...o, stage: 'dev', since: daysAgo(45), lastContact: daysAgo(6) }); x.isNew = true; sites.push(x); });
 [['Client review of homepage design', 'Northside Dental', 3, 4, 'normal'], ['Load content for the service pages', 'Greenway Landscaping', 7, 1, 'high'],
- ['Launch checklist: SSL, redirects, sitemap, forms, tracking', 'Summit Roofing Co', 4, 6, 'high'], ['Build the gallery and quote form', 'Coastal Kitchens', 10, 10, 'normal'],
- ['Fix mobile menu and contact form on staging', 'Summit Roofing Co', 9, 2, 'high'], ['Set up page templates from the approved design', 'Northside Dental', 11, 8, 'normal']]
+ ['Launch checklist: SSL, redirects, sitemap, forms, tracking', 'Summit Roofing Co', 4, 6, 'high'], ['Build the gallery and quote form', 'Coastal Kitchens', 9, 10, 'normal'],
+ ['Fix mobile menu and contact form on staging', 'Summit Roofing Co', 9, 2, 'high'], ['Set up page templates from the approved design', 'Northside Dental', 9, 8, 'normal']]
   .forEach(([title, c, to, d, pri]) => TASKS.push({ id: TASKS.length + 1, title, siteId: byName(c).id, to, by: 1, due: daysFrom(d), pri, status: 'todo', issue: null, notes: '', created: daysAgo(3) }));
 { const h = upcomingHolidays(1)[0], t = TASKS.find(x => x.title === 'Update the monthly report template'); if (h) t.due = new Date(+h.date + 17 * 36e5); }
 
@@ -1035,20 +1032,10 @@ function viewTasks() {
 }
 
 let calMonth = new Date(NOW.getFullYear(), NOW.getMonth(), 1);
-const CAL_KINDS = { ph: 'PH holidays', au: 'AU holidays', task: 'Tasks due', renew: 'Contract renewals', launch: 'Launches', ssl: 'SSL and domain expiry' };
-let calShow = { ph: true, au: true, task: true, renew: true, launch: true, ssl: true };
+// The calendar shows holidays only. Tasks, launches and renewals live on their own pages.
+const CAL_KINDS = { ph: 'Philippine holidays', au: 'Australian holidays' };
+let calShow = { ph: true, au: true };
 function calMove(n) { calMonth = n === 0 ? new Date(NOW.getFullYear(), NOW.getMonth(), 1) : new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1); render(); }
-function eventsOn(d) {
-  const k = ymd(d), out = [];
-  if (calShow.task) TASKS.filter(t => t.status !== 'done' && ymd(t.due) === k).forEach(t => out.push(`<a class="ev ev-task ${dueDays(t) < 0 ? 'late' : ''}" href="#tasks" title="${esc(t.title)} · ${esc(member(t.to).name)}">${initials(member(t.to).name)} · ${esc(t.title)}</a>`));
-  sites.forEach(s => {
-    if (calShow.renew && s.account && ymd(s.account.renewal) === k) out.push(`<a class="ev ev-renew" href="#site/${s.id}" title="Contract renews: ${esc(s.name)}">↻ ${esc(s.name)}</a>`);
-    if (calShow.launch && s.launch && ymd(s.launch) === k) out.push(`<a class="ev ev-launch" href="#site/${s.id}" title="Planned launch: ${esc(s.name)}">🚀 ${esc(s.name)}</a>`);
-    if (calShow.ssl && s.ssl && ymd(s.ssl) === k) out.push(`<a class="ev ev-ssl" href="#site/${s.id}" title="SSL expires: ${esc(s.name)}">🔒 ${esc(s.name)}</a>`);
-    if (calShow.ssl && s.url && s.web && ymd(s.web.domain) === k) out.push(`<a class="ev ev-ssl" href="#site/${s.id}" title="Domain expires: ${esc(s.name)}">◍ ${esc(s.name)}</a>`);
-  });
-  return out;
-}
 function viewCalendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const start = new Date(y, m, 1); start.setDate(1 - ((start.getDay() + 6) % 7));
@@ -1056,19 +1043,19 @@ function viewCalendar() {
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     if (i === 35 && d.getMonth() !== m) break;
-    const h = calShow.ph ? holidayOn(d) : null, a = calShow.au ? auOn(d) : null, ev = eventsOn(d), we = d.getDay() === 0 || d.getDay() === 6;
+    const h = calShow.ph ? holidayOn(d) : null, a = calShow.au ? auOn(d) : null, we = d.getDay() === 0 || d.getDay() === 6;
     cells.push(`<div class="day ${d.getMonth() !== m ? 'out' : ''} ${we ? 'we' : ''} ${h ? 'hol-' + h.type : a ? 'hol-au' : ''} ${ymd(d) === ymd(NOW) ? 'today' : ''}">
       <span class="dn">${d.getDate()}</span>
       ${h ? `<span class="hol" title="Philippines · ${HOL_TYPE[h.type]}${h.tentative ? ' · expected date' : ''}">PH · ${esc(h.name)}${h.tentative ? ' *' : ''}</span>` : ''}
       ${a ? `<span class="hol-au-l" title="Australia · ${esc(a.region)}${a.tentative ? ' · expected date' : ''}">AU · ${esc(a.name)}${a.region === 'National' ? '' : ' (' + esc(a.region.replace('Most states', 'most states')) + ')'}${a.tentative ? ' *' : ''}</span>` : ''}
-      ${ev.slice(0, 3).join('')}${ev.length > 3 ? `<span class="ev-more">+${ev.length - 3} more</span>` : ''}</div>`);
+</div>`);
   }
   const monthHols = HOLIDAYS.filter(h => h.date.getFullYear() === y && h.date.getMonth() === m);
   const up = upcomingHolidays(8);
   const dbox = d => `<div class="dbox"><span>${d.toLocaleDateString('en-AU', { month: 'short' })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-AU', { weekday: 'short' })}</span></div>`;
   return `
   <div class="crumbs">Calendar</div>
-  <div class="page-head"><h1>Calendar</h1><div class="actions"><button class="btn gray" onclick="calMove(0)">Today</button></div></div>
+  <div class="page-head"><h1>Holiday calendar</h1><div class="actions"><button class="btn gray" onclick="calMove(0)">Today</button></div></div>
   <div class="cal-layout">
     <div class="card">
       <div class="card-head" style="align-items:center">
@@ -1084,8 +1071,8 @@ function viewCalendar() {
     </div>
     <div class="side">
       <div class="card"><div class="card-head"><div><h2>Upcoming Philippine holidays</h2><p>The team’s days off (Manila time).</p></div></div><div class="card-body" style="padding-top:6px;padding-bottom:6px"><ul class="hol-list">
-        ${up.map(h => { const n = Math.round((h.date - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / DAY); const due = TASKS.filter(t => t.status !== 'done' && ymd(t.due) === h.key).length; return `<li>${dbox(h.date)}<div><b>${esc(h.name)}${h.tentative ? ' *' : ''}</b><div><span class="htype htype-${h.type}">${HOL_TYPE[h.type]}</span></div>
-          <div class="sub">${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}${longWeekend(h) ? ' · long weekend' : ''}${due ? ` · <span class="c-warn">${due} task${due > 1 ? 's' : ''} due</span>` : ''}</div></div></li>`; }).join('')}
+        ${up.map(h => { const n = Math.round((h.date - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / DAY); return `<li>${dbox(h.date)}<div><b>${esc(h.name)}${h.tentative ? ' *' : ''}</b><div><span class="htype htype-${h.type}">${HOL_TYPE[h.type]}</span></div>
+          <div class="sub">${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}${longWeekend(h) ? ' · long weekend' : ''}</div></div></li>`; }).join('')}
       </ul></div></div>
       <div class="card"><div class="card-head"><div><h2>Upcoming Australian holidays</h2><p>Clients are likely closed. State days show the states.</p></div></div><div class="card-body" style="padding-top:6px;padding-bottom:6px"><ul class="hol-list">
         ${upcomingAU(6).map(h => { const n = Math.round((h.date - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / DAY); return `<li>${dbox(h.date)}<div><b>${esc(h.name)}${h.tentative ? ' *' : ''}</b><div><span class="htype htype-au">${esc(h.region)}</span></div>
@@ -1171,7 +1158,7 @@ function siteOptions(sel) {
 function toHint() {
   const u = member(+document.getElementById('tTo').value), m = document.getElementById('tMail'), h = document.getElementById('tMailHint');
   const dev = u && u.noLogin; if (dev) m.checked = true; m.disabled = dev;
-  h.textContent = dev ? `(always on: ${u.name.split(' ')[0]} can't sign in to this dashboard, so the task and attachments go by email, and replies come back to you)` : '';
+  h.textContent = dev ? `(always on: ${u.name} can't sign in to this dashboard, so the task and attachments go by email, and replies come back to you)` : '';
 }
 function openTaskForm(siteId = 0, key = '') {
   closeNew();
