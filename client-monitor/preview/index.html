@@ -141,6 +141,8 @@
   .svc-bar .fill { height: 100%; border-radius: 99px; }
   @media (max-width: 1100px) { .svc-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .svc-dev { color: #0e7490; background: #ecfeff; border-color: #a5f3fc; }
+  .ps { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 24px; padding: 0 6px; border-radius: 12px; font-weight: 700; font-size: 12.5px; border: 2px solid; }
+  .ps-good { color: #047857; border-color: #10b981; background: #ecfdf5; } .ps-mid { color: #b45309; border-color: #f59e0b; background: #fffbeb; } .ps-poor { color: #be123c; border-color: #f43f5e; background: #fff1f2; }
   .b-admin { color: var(--primary); background: var(--primary-soft); border-color: #ddd0ee; }
   .toolbar { display: flex; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center; }
   .toolbar input, .toolbar select { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font: inherit; background: #fff; }
@@ -275,7 +277,9 @@
   .from-issue { font-size: 11.5px; color: var(--warn-text); font-weight: 600; }
   @media (max-width: 800px) { .form-grid, .seg, .svc-fees { grid-template-columns: 1fr; } .issue .ta { width: auto; } .btn.big { height: 38px; padding: 0 12px; } }
   code.tag { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; color: var(--text); }
-  .list-card th, .list-card td { padding-left: 13px; padding-right: 13px; }
+  .list-card th, .list-card td { padding-left: 10px; padding-right: 10px; }
+  .list-card .svcs { min-width: 0; max-width: 118px; } .list-card td:first-child .badge { white-space: normal; max-width: 92px; line-height: 1.25; }
+  .ps-pair { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; } .ps-pair .ps + span { margin-left: 4px; }
   .viewas { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
   .viewas select { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13.5px; color: var(--text); background: #fff; max-width: 250px; }
   .mini-av { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--primary); flex: none; letter-spacing: .02em; }
@@ -592,6 +596,16 @@ byName('Custom 44').files = [
  ['Fix mobile menu and contact form on staging', 'Summit Roofing Co', 9, 2, 'high'], ['Set up page templates from the approved design', 'Northside Dental', 9, 8, 'normal']]
   .forEach(([title, c, to, d, pri]) => TASKS.push({ id: TASKS.length + 1, title, siteId: byName(c).id, to, by: 1, due: daysFrom(d), pri, status: 'todo', issue: null, notes: '', created: daysAgo(3) }));
 { const h = upcomingHolidays(1)[0], t = TASKS.find(x => x.title === 'Update the monthly report template'); if (h) t.due = new Date(+h.date + 17 * 36e5); }
+// Google PageSpeed scores (0-100, tested weekly) and the last website maintenance visit.
+let seed4 = 41;
+const R4 = () => (seed4 = (seed4 * 16807) % 2147483647) / 2147483647, r4 = (a, b) => Math.round(a + R4() * (b - a));
+sites.forEach(s => {
+  const live = s.url && s.status !== 'building';
+  const desktop = live ? (R4() < .12 ? r4(38, 60) : r4(70, 99)) : null;
+  s.speed = live ? { desktop, mobile: Math.max(24, desktop - r4(6, 28)), tested: daysAgo(r4(0, 6)) } : null;
+  s.web.maint = live ? daysAgo(R4() < .1 ? r4(38, 110) : 3 + s.id % 9) : null;
+});
+Object.assign(byName('Hybrid Haus').speed || {}, { desktop: 41, mobile: 22 });
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -632,6 +646,11 @@ const SEV = { critical: 0, warning: 1, info: 2 };
 const SEV_LABEL = { critical: 'Urgent', warning: 'This week', info: 'When you can' };
 const HEALTH_LABEL = { red: 'Urgent', amber: 'Needs work this week', green: 'All good', gray: 'Not monitored' };
 const HORDER = { red: 0, amber: 1, green: 2, gray: 3 };
+const MAINT_DAYS = 30;
+const ageDays = d => Math.floor((NOW - d) / DAY);
+// Google's bands: 90+ good, 50-89 needs work, under 50 poor.
+const psCell = v => v == null ? '<span class="sub">–</span>' : `<span class="ps ps-${v >= 90 ? 'good' : v >= 50 ? 'mid' : 'poor'}" title="Google PageSpeed score">${v}</span>`;
+const maintCell = s => !s.web || !s.web.maint ? '<span class="sub">–</span>' : (n => `<span class="${n > MAINT_DAYS ? 'c-warn' : ''}">${date(s.web.maint)}</span><div class="sub">${n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'}</div>`)(ageDays(s.web.maint));
 const daysTo = d => Math.floor((d - NOW) / DAY);
 const daysSince = d => Math.max(0, Math.floor((Date.now() - d) / DAY));
 const span = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`; };
@@ -663,6 +682,8 @@ function issuesFor(s) {
     if (s.web.backup > 7) add('warning', 'design', 'backup', `No backup for ${s.web.backup} days`, 'Nightly backups have stopped. Check the backup plugin or host.', daysAgo(s.web.backup));
     if (s.web.plugins >= 8) add('info', 'design', 'plugins', `${s.web.plugins} plugin updates waiting`, 'Run them after a backup and check the site.');
     if (s.status === 'up' && s.base >= SLOW_MS) add('info', 'design', 'slow', 'Website is slow', `Pages take about ${fmt(s.base)} ms to respond. Slow sites lose enquiries and rankings.`);
+    if (s.web.maint && ageDays(s.web.maint) > MAINT_DAYS) add('warning', 'design', 'maint', `No maintenance for ${ageDays(s.web.maint)} days`, `Last maintenance ${date(s.web.maint)}. Monthly care is due: updates, backup check, form test.`, new Date(+s.web.maint + MAINT_DAYS * DAY));
+    if (s.speed && s.speed.mobile < 50) add('info', 'design', 'speed', `Mobile PageSpeed is ${s.speed.mobile}`, `Desktop ${s.speed.desktop}. Google uses the mobile score for ranking; compress images and trim plugins.`);
   }
   if (has('seo') && s.url) {
     const d = s.seoData, drop = 1 - d.clicks / d.clicksPrev;
@@ -869,12 +890,12 @@ const thSort = (label, key, st, fn, cls = '', title = '') => `<th class="sortabl
 const nextSort = (st, k, defDir = {}) => st.k === k ? { k, dir: -st.dir } : { k, dir: defDir[k] || 1 };
 
 const SITE_SORT = {
-  name: s => s.name.toLowerCase(), status: s => ORDER[s.status], health: s => HORDER[health(s)], response: s => s.last_ms,
+  name: s => s.name.toLowerCase(), status: s => ORDER[s.status], health: s => HORDER[health(s)], response: s => s.last_ms, desktop: s => s.speed ? s.speed.desktop : null, mobile: s => s.speed ? s.speed.mobile : null, maint: s => s.web && s.web.maint ? +s.web.maint : null,
   ssl: s => s.ssl ? +s.ssl : null, services: s => s.services.length, manager: s => member(s.owners.am).name,
   contact: s => s.contact ? s.contact.toLowerCase() : null, fees: s => monthly(s), renewal: s => +s.account.renewal,
   tasks: s => TASKS.filter(t => t.siteId === s.id && t.status !== 'done').length, added: s => -s.id,
 };
-const SITE_SORT_LABEL = { problems: 'Problems first', 'name': 'Name A–Z', '-name': 'Name Z–A', health: 'Health (worst first)', response: 'Fastest first', '-response': 'Slowest first',
+const SITE_SORT_LABEL = { problems: 'Problems first', 'name': 'Name A–Z', '-name': 'Name Z–A', health: 'Health (worst first)', mobile: 'Mobile speed (worst first)', desktop: 'Desktop speed (worst first)', maint: 'Maintenance (oldest first)',
   ssl: 'SSL expiring soonest', '-fees': 'Highest monthly fees', fees: 'Lowest monthly fees', renewal: 'Contract renewing soonest', '-services': 'Most services', '-tasks': 'Most open tasks', added: 'Newest first', manager: 'Client manager', contact: 'Contact A–Z' };
 const SITE_DEF_DIR = { fees: -1, services: -1, tasks: -1 };
 let listSort = { k: 'problems', dir: 1 };
@@ -882,7 +903,8 @@ const sortKey = st => (st.dir < 0 ? '-' : '') + st.k;
 function setListSort(k) { listSort = nextSort(listSort, k, SITE_DEF_DIR); render(); }
 function setListSortVal(v) { listSort = v === 'problems' ? { k: 'problems', dir: 1 } : { k: v.replace(/^-/, ''), dir: v[0] === '-' ? -1 : 1 }; render(); }
 const MORE = {
-  slow: ['Slow (over 3 seconds)', s => s.status === 'up' && s.last_ms >= SLOW_MS],
+  slowps: ['Mobile PageSpeed under 50', s => s.speed && s.speed.mobile < 50],
+  maint: ['No maintenance for 30+ days', s => s.web && s.web.maint && ageDays(s.web.maint) > MAINT_DAYS],
   tasks: ['Has open tasks', s => TASKS.some(t => t.siteId === s.id && t.status !== 'done')],
   notasks: ['No open tasks', s => !TASKS.some(t => t.siteId === s.id && t.status !== 'done')],
   nocontact: ['No client contact', s => !s.contact],
@@ -928,19 +950,19 @@ function sitesList(params, base, heading = '', note = '') {
       <span class="count">${rows.length} of ${pool.length} clients</span>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr>${thSort('Status', 'status', listSort, 'setListSort')}${thSort('Health', 'health', listSort, 'setListSort', '', 'Red: something urgent. Amber: needs work this week. Green: all good. Click to sort.')}${thSort('Name', 'name', listSort, 'setListSort')}${thSort('Response', 'response', listSort, 'setListSort', 'num')}${thSort('SSL expires', 'ssl', listSort, 'setListSort')}${thSort('Services', 'services', listSort, 'setListSort')}${thSort('Manager', 'manager', listSort, 'setListSort', '', 'Client manager. Click to sort.')}${clientOK() ? thSort('Contact', 'contact', listSort, 'setListSort') : ''}<th></th></tr></thead>
+      <thead><tr>${thSort('Status', 'status', listSort, 'setListSort')}${thSort('Health', 'health', listSort, 'setListSort', '', 'Red: something urgent. Amber: needs work this week. Green: all good. Click to sort.')}${thSort('Name', 'name', listSort, 'setListSort')}${thSort('PageSpeed', 'mobile', listSort, 'setListSort', '', 'Google PageSpeed: desktop and mobile. 90+ good, 50–89 needs work, under 50 poor. Sorts by the mobile score.')}${thSort('Maintained', 'maint', listSort, 'setListSort', '', 'Last website maintenance. Amber after 30 days. Click to sort.')}${thSort('SSL', 'ssl', listSort, 'setListSort', '', 'SSL certificate expiry. Click to sort.')}${thSort('Services', 'services', listSort, 'setListSort')}${thSort('Manager', 'manager', listSort, 'setListSort', '', 'Client manager. Click to sort.')}${clientOK() ? thSort('Contact', 'contact', listSort, 'setListSort') : ''}<th></th></tr></thead>
       <tbody>${rows.map(s => `
         <tr class="click" onclick="location.hash='site/${s.id}'">
           <td title="${esc(s.status === 'up' ? '' : s.error || '')}">${badge(s.status)}</td>
           <td>${hCell(s)}</td>
           <td class="wrap"><b>${esc(s.name)}</b><div class="sub">${s.url ? `${esc(host(s.url))} <a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open ${esc(host(s.url))} in a new tab">↗</a>` : 'No website yet'}</div></td>
-          <td class="num ${s.last_ms >= SLOW_MS ? 'c-warn' : ''}">${ms(s.last_ms)}</td>
+          <td class="nw">${s.speed ? `<span class="ps-pair"><span title="Desktop">🖥</span>${psCell(s.speed.desktop)}<span title="Mobile">📱</span>${psCell(s.speed.mobile)}</span>` : '<span class="sub">–</span>'}</td><td class="nw">${maintCell(s)}</td>
           <td>${sslCell(s)}</td>
           <td>${svcPills(s)}</td>
           <td>${av(s.owners.am)}</td>
           ${!clientOK() ? '' : `<td>${s.contact ? `${esc(s.contact)}<div class="sub">${esc(s.phone || s.email || '')}</div>` : '<span class="sub">—</span>'}</td>`}
           <td class="nw"><button class="iconbtn" onclick="event.stopPropagation();openEditForm(${s.id})" title="Edit ${esc(s.name)}">✎</button> ${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
-        </tr>`).join('') || `<tr><td colspan="${clientOK() ? 9 : 8}" class="sub" style="text-align:center;padding:40px">No clients match.</td></tr>`}
+        </tr>`).join('') || `<tr><td colspan="${clientOK() ? 10 : 9}" class="sub" style="text-align:center;padding:40px">No clients match.</td></tr>`}
       </tbody></table></div>
   </div>`;
 }
@@ -1434,7 +1456,7 @@ function timelineOf(s) {
   add(s.account.lastContact, o.am, 'call', `Check-in call with ${s.contact || 'the client'}. Happy with progress; asked about plans for next month.`);
   if (s.account.reportSent && DOM > 3) add(new Date(NOW.getFullYear(), NOW.getMonth(), 3, 10), o.am, 'report', `Monthly report sent for ${new Date(NOW.getFullYear(), NOW.getMonth() - 1, 1).toLocaleDateString('en-AU', { month: 'long' })}.`);
   if (s.status === 'down') add(s.down_since, 0, 'alert', `Website went down: ${s.error}`);
-  if (s.url) add(daysAgo(3 + s.id % 9), o.design, 'change', 'Updated WordPress plugins and checked the site afterwards.');
+  if (s.web.maint) add(s.web.maint, o.design, 'change', 'Maintenance: updated WordPress and plugins, checked the site afterwards.');
   if (has('seo')) add(daysAgo(2 + s.id % 12), o.seo, 'change', s.id % 2 ? 'Published a new blog post and added internal links to it.' : 'Rewrote the title tags on the service pages.');
   if (has('ads')) add(daysAgo(1 + s.id % 10), o.ads, 'change', 'Added negative keywords and adjusted bids on the main campaign.');
   if (has('social')) add(daysAgo(s.socialData.lastPost), o.social, 'post', 'Posted to Facebook and Instagram.');
@@ -1481,6 +1503,8 @@ function viewSite(id, params) {
   const head = (t, title, src) => `<div class="card-head"><div><h2>${title}</h2>${who(t)}</div><span class="panel-src">${src}</span></div>`;
 
   const web = !s.url ? '' : `<div class="card">${head('design', 'Website care', 'WordPress, host and registrar')}<div class="card-body"><ul class="checks">
+    <li><span>Last maintenance</span><span>${maintCell(s).replace('<div class="sub">', ' <span class="sub">· ').replace('</div>', '</span>')}</span></li>
+    <li><span>PageSpeed${s.speed ? ` <span class="sub">· tested ${ago(s.speed.tested)}</span>` : ''}</span><span>Desktop ${psCell(s.speed && s.speed.desktop)} &nbsp;Mobile ${psCell(s.speed && s.speed.mobile)}</span></li>
     <li><span>WordPress core</span>${ok(s.web.core, 'Up to date', 'Update available')}</li>
     <li><span>Plugin updates</span>${s.web.plugins >= 8 ? `<span class="c-warn">${s.web.plugins} waiting</span>` : s.web.plugins ? `<span>${s.web.plugins} waiting</span>` : '<span class="c-up">✓ None</span>'}</li>
     <li><span>Last backup</span>${s.web.backup > 7 ? `<span class="c-down">✕ ${s.web.backup} days ago</span>` : `<span class="c-up">✓ ${s.web.backup ? 'Yesterday' : 'Today'}</span>`}</li>
