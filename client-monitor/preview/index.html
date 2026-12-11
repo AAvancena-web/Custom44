@@ -1038,7 +1038,7 @@ let calShow = { ph: true, au: true };
 function calMove(n) { calMonth = n === 0 ? new Date(NOW.getFullYear(), NOW.getMonth(), 1) : new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1); render(); }
 function viewCalendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
-  const start = new Date(y, m, 1); start.setDate(1 - ((start.getDay() + 6) % 7));
+  const start = new Date(y, m, 1); start.setDate(1 - ((start.getDay() + 1) % 7)); // weeks start on Saturday
   const cells = [];
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
@@ -1062,7 +1062,7 @@ function viewCalendar() {
         <div class="cal-nav"><button class="iconbtn" onclick="calMove(-1)" aria-label="Previous month">‹</button><h2>${calMonth.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })}</h2><button class="iconbtn" onclick="calMove(1)" aria-label="Next month">›</button></div>
         <div class="chips">${Object.entries(CAL_KINDS).map(([k, l]) => `<button class="fchip ${calShow[k] ? 'on' : ''}" onclick="calShow.${k}=!calShow.${k};render()">${l}</button>`).join('')}</div>
       </div>
-      <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="dow">${d}</div>`).join('')}${cells.join('')}</div>
+      <div class="cal">${['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(d => `<div class="dow">${d}</div>`).join('')}${cells.join('')}</div>
       <div class="card-body sub" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border)">
         <span class="htype htype-regular">Regular holiday</span><span class="htype htype-special">Special non-working day</span><span class="htype htype-working">Special working day</span><span class="htype htype-au">Australian public holiday</span>
         <span>* Expected date, waiting for the official proclamation.</span>
