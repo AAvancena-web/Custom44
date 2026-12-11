@@ -172,6 +172,7 @@
   .tabs button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 6px 12px; }
   .tabs button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
   .grid + .grid { margin-top: 20px; }
+  code.tag { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; color: var(--text); }
   .list-card th, .list-card td { padding-left: 13px; padding-right: 13px; }
   .viewas { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
   .viewas select { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13.5px; color: var(--text); background: #fff; max-width: 250px; }
@@ -386,6 +387,24 @@ Object.assign(byName('Custom 44').web, { plugins: 1, core: true, backup: 0, form
 byName('Custom 44').account.reportSent = true;
 byName('Custom 44').seoData.metaMissing = 0;
 
+// Tracking codes found on each homepage (the real app reads the page HTML once a day).
+let seed3 = 29;
+const R3 = () => (seed3 = (seed3 * 16807) % 2147483647) / 2147483647;
+const tagId = (pre, n) => pre + Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(R3() * 32)]).join('');
+sites.forEach(s => {
+  s.tracking = {
+    ga4: R3() > .1 ? tagId('G-', 10) : null, ga4Count: 1,
+    gtm: R3() > .35 ? tagId('GTM-', 7) : null,
+    gsc: R3() > .08, bing: R3() > .55,
+    pixel: R3() > .6 ? String(Math.floor(1e14 + R3() * 9e14)) : null,
+    scanned: new Date(+NOW - (2 + Math.floor(R3() * 20)) * 36e5),
+  };
+});
+byName('Diamond Blinds').tracking.ga4 = null;                              // no analytics at all
+byName('VIP Reblocking').tracking.gsc = false;                             // Search Console not verified
+Object.assign(addSvc('Eloping Weddings', 'seo').tracking, { ga4Count: 2 }); // GA4 installed twice
+Object.assign(byName('Custom 44').tracking, { ga4: 'G-7KQ2M9XP4D', gtm: 'GTM-W3N8KQ5', gsc: true, bing: true, pixel: '284719305617284' });
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -457,6 +476,10 @@ function issuesFor(s) {
     if (!d.indexable) add('critical', 'seo', 'noindex', 'Site is hidden from Google (noindex)', 'The homepage has a noindex tag, often left on after a redesign.');
     if (drop >= .25) add('warning', 'seo', 'traffic', `Clicks from Google down ${Math.round(drop * 100)}%`, `${fmt(d.clicks)} clicks in the last 28 days, down from ${fmt(d.clicksPrev)}.`);
     if (!d.sitemap) add('warning', 'seo', 'sitemap', 'Sitemap missing', '/sitemap.xml returns 404, so Google finds new pages slowly.');
+    const tr = s.tracking;
+    if (!tr.ga4) add('warning', 'seo', 'ga4', 'Google Analytics is not installed', 'No GA4 tag found on the homepage, so traffic and enquiries are not being measured.');
+    else if (tr.ga4Count > 1) add('warning', 'seo', 'ga4-dupe', 'Google Analytics is installed twice', `${tr.ga4} loads ${tr.ga4Count} times, so every visit is counted double.`);
+    if (!tr.gsc) add('warning', 'seo', 'gsc', 'Search Console is not verified', 'We cannot see search data or indexing errors for this site.');
     if (d.metaMissing >= 8) add('info', 'seo', 'meta', `${d.metaMissing} pages have no meta description`, 'Google writes its own snippet for these pages.');
   }
   if (has('ads')) {
@@ -638,7 +661,7 @@ function sitesList(params, base, heading = '', note = '') {
   const pool = scoped && !showAll ? sites.filter(mine) : sites;
   const rows = problemsFirst(pool).filter(s =>
     (!q || [s.name, s.url, ...(clientOK() ? [s.contact, s.phone] : [])].join(' ').toLowerCase().includes(q)) &&
-    (!st || s.status === st) && (!seo || (s.services.includes('seo') && s.seo === seo)) && (!svc || s.services.includes(svc)) && (!ssl || sslSoon(s)) && (!hl || health(s) === hl));
+    (!st || s.status === st) && (!seo || (s.services.includes('seo') && (seo === 'tracking' ? (!s.tracking.ga4 || s.tracking.ga4Count > 1 || !s.tracking.gsc) : s.seo === seo))) && (!svc || s.services.includes(svc)) && (!ssl || sslSoon(s)) && (!hl || health(s) === hl));
   const opt = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
   const sslCell = s => {
     if (s.ssl_error) return `<span class="sub" title="${esc(s.ssl_error)}">—</span>`;
@@ -661,7 +684,7 @@ function sitesList(params, base, heading = '', note = '') {
       <select id="fHealth"><option value="">Any health</option>${opt({ red: '● Red: urgent', amber: '● Amber: this week', green: '● Green: all good' }, hl)}</select>
       <select id="fStatus"><option value="">All statuses</option>${opt(LABEL, st)}</select>
       <select id="fSvc"><option value="">All services</option>${opt(Object.fromEntries(SVC_KEYS.map(k => [k, SERVICES[k].label])), svc)}</select>
-      <select id="fSeo"><option value="">Any SEO status</option>${opt(SEO_LABEL, seo)}</select>
+      <select id="fSeo"><option value="">Any SEO status</option>${opt({ ...SEO_LABEL, tracking: 'Tracking code problems' }, seo)}</select>
       <label class="sub"><input type="checkbox" id="fSsl" ${ssl ? 'checked' : ''}> SSL expiring soon</label>
       <span class="count">${rows.length} of ${pool.length} clients</span>
     </div>
@@ -720,6 +743,21 @@ function addNote(id) {
   render();
 }
 
+function trackRows(s) {
+  const t = s.tracking, code = v => `<code class="tag">${esc(v)}</code>`;
+  const row = (label, good, okText, badText, hint = '') => `<li><span>${label}${hint ? `<div class="sub">${hint}</div>` : ''}</span>${good ? `<span class="c-up">✓ ${okText}</span>` : `<span class="c-down">✕ ${badText}</span>`}</li>`;
+  return [
+    t.ga4 && t.ga4Count > 1
+      ? `<li><span>Google Analytics 4<div class="sub">Two copies of the tag double-count visits</div></span><span class="c-warn">⚠ ${code(t.ga4)} ×${t.ga4Count}</span></li>`
+      : row('Google Analytics 4', !!t.ga4, code(t.ga4 || ''), 'Not found'),
+    `<li><span>Google Tag Manager</span>${t.gtm ? `<span class="c-up">✓ ${code(t.gtm)}</span>` : '<span class="sub">Not used</span>'}</li>`,
+    row('Google Search Console', t.gsc, 'Verified', 'Not verified'),
+    `<li><span>Bing Webmaster Tools</span>${t.bing ? '<span class="c-up">✓ Verified</span>' : '<span class="sub">Not set up</span>'}</li>`,
+    s.services.includes('ads') ? row('Google Ads conversion tag', s.adsData.tag, 'Found', 'Missing') : '',
+    `<li><span>Meta Pixel</span>${t.pixel ? `<span class="c-up">✓ ${code(t.pixel)}</span>` : `<span class="${s.services.includes('social') ? 'c-warn' : 'sub'}">Not found</span>`}</li>`,
+  ].join('');
+}
+
 function viewSite(id, params) {
   const s = sites.find(x => x.id === +id);
   if (!s) return '<p>Site not found.</p>';
@@ -754,7 +792,9 @@ function viewSite(id, params) {
       <li><span>Sitemap</span>${ok(sd.sitemap, 'Found', 'Missing')}</li>
       <li><span>Meta descriptions</span>${sd.metaMissing ? `<span class="${sd.metaMissing >= 8 ? 'c-warn' : ''}">${sd.metaMissing} pages missing</span>` : '<span class="c-up">✓ All pages</span>'}</li>
       <li><span>Keywords in the top 10</span><b>${sd.top10}</b></li>
-    </ul></div></div>`;
+    </ul>
+    <div class="k" style="font-weight:600;font-size:13px;margin:18px 0 4px;display:flex;justify-content:space-between"><span>Tracking codes</span><span class="sub" style="font-weight:400">Read from the homepage ${ago(s.tracking.scanned)}</span></div>
+    <ul class="checks">${trackRows(s)}</ul></div></div>`;
 
   const a = s.adsData, exp = a.budget * DOM / DIM, pace = a.spent / exp;
   const adsP = !has('ads') ? '' : `<div class="card">${head('ads', 'Google Ads', 'Google Ads · this month')}<div class="card-body">
