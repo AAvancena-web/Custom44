@@ -4,6 +4,8 @@ Internal "air traffic control" for the agency's client websites: one place to se
 
 Laravel 12 · Filament 3 · MySQL. Built for cPanel shared hosting: one cron job, no queue worker. **Deployment: see [DEPLOY.md](DEPLOY.md).**
 
+**Visual preview** with demo data, no server needed: open [`preview/index.html`](preview/index.html) in a browser.
+
 ## What it does
 
 - **Uptime checks** every 5 minutes for every site with monitoring on. Sites are requested concurrently (batches of 10, `Http::pool`), 20s timeout, redirects followed, browser-like User-Agent.

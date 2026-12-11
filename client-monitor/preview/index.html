@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client Website Monitor · Preview</title>
+<style>
+  :root {
+    --bg: #f8fafc; --card: #fff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
+    --primary: #0284c7; --primary-soft: #e0f2fe;
+    --up: #10b981; --up-soft: #ecfdf5; --up-border: #a7f3d0; --up-text: #047857;
+    --down: #e11d48; --down-soft: #ffe4e6; --down-border: #fb7185; --down-text: #be123c;
+    --warn: #f59e0b; --warn-soft: #fffbeb; --warn-border: #fde68a; --warn-text: #b45309;
+    --gray-soft: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+  .demo-banner { background: #0f172a; color: #e2e8f0; text-align: center; font-size: 12.5px; padding: 7px 12px; }
+  .demo-banner b { color: #fff; }
+  header.top { height: 64px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; gap: 16px; position: sticky; top: 0; z-index: 5; }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: -.01em; width: 236px; }
+  .gsearch { margin-left: auto; border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; width: 260px; color: var(--faint); display: flex; gap: 8px; align-items: center; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+  .shell { display: flex; }
+  nav.side { width: 260px; padding: 28px 16px; flex: none; }
+  nav.side a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; color: #334155; font-weight: 500; margin-bottom: 4px; }
+  nav.side a:hover { background: var(--gray-soft); }
+  nav.side a.active { background: #f1f5f9; color: var(--primary); }
+  nav.side .badge-down { margin-left: auto; font-size: 11.5px; color: var(--down-text); background: var(--down-soft); border: 1px solid #fecdd3; padding: 1px 7px; border-radius: 6px; }
+  nav.side .sep { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin: 20px 12px 8px; }
+  main { flex: 1; min-width: 0; padding: 28px 32px 60px; }
+  .crumbs { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .crumbs a:hover { color: var(--text); }
+  .page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  h1 { font-size: 28px; letter-spacing: -.02em; margin: 0; }
+  .page-head .actions { margin-left: auto; display: flex; gap: 8px; }
+  .btn { border: 0; background: var(--primary); color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+  .btn.gray { background: #fff; color: #334155; border: 1px solid var(--border); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .card + .card, .card + .grid, .grid + .card { margin-top: 24px; }
+  .grid > .card { margin-top: 0; }
+  .card-head { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .card-head h2 { font-size: 16px; margin: 0; }
+  .card-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .card-body { padding: 20px 24px; }
+  .grid { display: grid; gap: 20px; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .stat { padding: 20px 24px; display: block; transition: box-shadow .15s; }
+  a.stat:hover { box-shadow: 0 4px 14px rgba(15,23,42,.08); }
+  .stat .label { color: var(--muted); font-weight: 500; display: flex; gap: 8px; align-items: center; }
+  .stat .value { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 2px; }
+  .stat .desc { font-size: 13px; }
+  .c-up { color: var(--up-text); } .c-down { color: var(--down-text); } .c-warn { color: var(--warn-text); } .c-muted { color: var(--muted); }
+  /* status board */
+  .legend { margin-left: auto; display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: #475569; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .board { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .chip { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc; min-width: 0; transition: transform .1s, box-shadow .1s; }
+  .chip:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(15,23,42,.08); }
+  .chip.up { border-color: var(--up-border); background: var(--up-soft); }
+  .chip.down { border-color: var(--down-border); background: var(--down-soft); }
+  .chip.pending { border-color: var(--warn-border); background: var(--warn-soft); }
+  .chip.paused, .chip.no_website { opacity: .7; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); flex: none; display: inline-block; }
+  .dot.up { background: var(--up); } .dot.pending { background: var(--warn); }
+  .dot.down { background: var(--down); box-shadow: 0 0 0 3px rgba(225,29,72,.25); animation: pulse 1.6s infinite; }
+  .legend .dot.down { animation: none; box-shadow: none; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(225,29,72,0); } }
+  .chip .t { display: flex; flex-direction: column; min-width: 0; }
+  .chip .n { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip .s { font-size: 11.5px; color: var(--muted); }
+  .chip.down .s { color: var(--down-text); font-weight: 600; }
+  .chip .s.slow { color: var(--warn-text); font-weight: 600; }
+  /* tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; font-size: 13px; padding: 11px 16px; background: #f8fafc; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td.nw, td.nw * { white-space: nowrap; }
+  td { white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 200px; max-width: 320px; overflow-wrap: anywhere; }
+  td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr.click { cursor: pointer; }
+  tbody tr.click:hover td { background: #f8fafc; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 6px; border: 1px solid; white-space: nowrap; }
+  .b-up { color: var(--up-text); background: var(--up-soft); border-color: var(--up-border); }
+  .b-down { color: var(--down-text); background: var(--down-soft); border-color: #fecdd3; }
+  .b-pending, .b-in_progress { color: var(--warn-text); background: var(--warn-soft); border-color: var(--warn-border); }
+  .b-paused, .b-no_website, .b-not_reviewed, .b-staff { color: #475569; background: #f8fafc; border-color: var(--border); }
+  .b-needs_work { color: var(--down-text); background: #fff1f2; border-color: #fecdd3; }
+  .b-optimised { color: var(--up-text); background: var(--up-soft); border-color: var(--up-border); }
+  .b-admin { color: var(--primary); background: var(--primary-soft); border-color: #bae6fd; }
+  .toolbar { display: flex; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center; }
+  .toolbar input, .toolbar select { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font: inherit; background: #fff; }
+  .toolbar #q { width: 240px; }
+  .toolbar label { display: inline-flex; gap: 6px; align-items: center; }
+  .toolbar .count { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .iconbtn { border: 1px solid var(--border); background: #fff; border-radius: 7px; padding: 4px 8px; color: #475569; font-size: 12.5px; }
+  .iconbtn:hover { background: #f1f5f9; }
+  .ext { color: var(--primary); }
+  .table-wrap { overflow-x: auto; }
+  /* detail */
+  .kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 24px; }
+  .kv .k { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .kv .full { grid-column: 1 / -1; }
+  .spark { width: 100%; height: 120px; display: block; }
+  /* toast */
+  .toast { position: fixed; right: 24px; top: 84px; background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--up); border-radius: 10px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(15,23,42,.15); max-width: 340px; transform: translateX(calc(100% + 48px)); visibility: hidden; transition: transform .25s, visibility .25s; z-index: 20; }
+  .toast.show { transform: none; visibility: visible; }
+  .toast b { display: block; }
+  /* email */
+  .mail-wrap { background: #f4f4f5; padding: 32px 16px; border-radius: 12px; }
+  .mail-meta { max-width: 600px; margin: 0 auto 14px; font-size: 13px; color: var(--muted); }
+  .mail { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 6px; padding: 32px; color: #3f3f46; }
+  .mail h3 { color: #18181b; margin: 0 0 14px; font-size: 18px; }
+  .mail h4 { color: #18181b; margin: 22px 0 8px; font-size: 15px; }
+  .mail table th { background: none; padding: 8px 6px; }
+  .mail table td { padding: 8px 6px; border-bottom: 1px solid #f4f4f5; }
+  .mail .mbtn { display: inline-block; background: #18181b; color: #fff; padding: 9px 18px; border-radius: 5px; margin-top: 22px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 6px 12px; }
+  .tabs button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, 1fr); } .kv { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 800px) {
+    .shell { flex-direction: column; } nav.side { width: auto; display: flex; gap: 4px; padding: 10px 12px; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--border); }
+    nav.side a { margin: 0; white-space: nowrap; padding: 7px 10px; } nav.side .sep { display: none; }
+    main { padding: 20px 14px; } .brand { width: auto; font-size: 16px; } .gsearch { display: none; } .avatar { margin-left: auto; } .stats { gap: 12px; } .stat { padding: 16px; } .kv { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="demo-banner"><b>Static preview</b> of the Client Website Monitor (Laravel + Filament) with made-up demo data. Click around: dashboard, sites, a site's page, team and the daily email.</div>
+<header class="top">
+  <div class="brand">Client Website Monitor</div>
+  <div class="gsearch">⌕ Search</div>
+  <div class="avatar" title="Demo Admin">DA</div>
+</header>
+<div class="shell">
+  <nav class="side" id="nav">
+    <a href="#dashboard" data-nav="dashboard">⌂ <span>Dashboard</span></a>
+    <a href="#sites" data-nav="sites">◍ <span>Sites</span><span class="badge-down" id="navDown"></span></a>
+    <a href="#team" data-nav="team">⚇ <span>Team</span></a>
+    <div class="sep">Emails</div>
+    <a href="#email" data-nav="email">✉ <span>Email previews</span></a>
+  </nav>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Demo data: the real client list, with made-up check results.
+// ---------------------------------------------------------------------------
+const CLIENTS = [
+  ['4 Perfect Cleaning','https://4perfectcleaning.com.au'],['Ability Assist','https://abilityassist.com.au'],['Activate by Hardrock','https://activatebyhardrock.com.au'],['Agent Partners','https://agentpartner.com.au/'],['ALZ Carpentry','https://alzcarpentrymelb.com.au/'],['Apex Aesthetics','https://apexaesthetics.com.au'],['Arrow Turf','https://arrowturf.com.au'],['Associated Turf','https://associatedturf.com.au'],['ATEIA Photography','https://ateiaphotography.com.au'],['ATSCI','https://atsci.com.au'],['Australian Pool & Spa Barrier Inspections','https://australianpoolandspabarrierinspections.com.au'],['Australian Range Hoods','https://australianrangehoods.com.au'],['Baccara Store','https://baccarastore.com.au'],['BPIM','https://buildingpropertyinspections.com.au'],['Bridging Potentials','https://bridgingpotentials.com.au'],['BSEDS','https://bseds.com.au'],['Calamvale Central Family Practice','https://calamvaledoctors.com.au'],['Carindale Medical','https://carindalemedical.com.au'],['CK Renovations','https://ck-plumbing.com.au/'],['CMAC Electrical','https://cmacelectrical.com.au'],['Confidence Control','https://confidencecontrol.com.au'],['CQ Pool & Aquatic Services','https://cqpas.com.au'],['CT Auto Parts','https://ctautoparts.com.au'],['Custom 44','https://custom44.com.au'],['Detail Your Ride Car Detailing','https://detailyourride.com.au'],['Diamond Blinds','https://diamondblinds.com.au'],['Doctors At Bayside','https://doctorsatbayside.com.au'],['Elite Chippy Maintenance','https://elitechippyservices.com.au/'],['Elite Renewables','https://eliterenewables.com.au'],['Eloping Weddings','https://elopingweddings.com.au'],['Exclusive Refurb Solutions','https://exclusiverefurbsolutions.com.au'],['Fyshwick Appliance Repairs','https://fyshwickappliancesrepair.com.au'],['Greenarmy Services','https://greenarmyservices.com.au'],['Household Appliance Repairs','https://householdappliancerepairs.com.au'],['Hustle Installations','https://hustleinstallations.com.au'],['Hybrid Haus','https://hybridhaus.com.au'],['In Charge Services','https://inchargeservices.com.au'],['IRS Group','https://irsgroup.com.au'],['Kirra Services','http://kirraservices.com.au'],["Kurt's Glass Pool Fencing",'http://kurtspoolfencing.au'],['Low Price Rubbish Removals','https://lowpricerubbishremovals.com.au'],['Metro Appliance Repairs','https://metrohouseholdappliancerepairs.com.au'],['Monarc Developments','https://www.monarcdevelopments.com.au/'],['Monkey Transfer','https://monkeytransfers.com.au'],['Mulching Services','https://mulchingservices.com.au'],['MW Homes','https://mwhomes.com.au'],['Narrowtech','https://narrowtech.com.au'],['NJB Electrical Services','https://njbelectrical.com.au'],['North Tas Concrete','https://northtasconcrete.com.au'],['Ocean Beach Blinds','https://oceanbeachblinds.com.au'],['Pallara Medical','https://pallaradoctors.com.au'],['Picture Perfect Products','https://pictureperfectproducts.com.au'],['Point 2 Point Physiotherapy','https://p2pphysiotherapy.com.au'],['Power Motor Electrical','https://pmesolar.com.au/'],['Precision Painting Aus','https://precisionpaintingaus.com.au'],['Roofing Repairs Central Coast','https://roofingrepairscentralcoast.com.au'],['Saltvu Builders','https://saltvu.com.au'],['SC Garage Doors','https://scdoors.com.au'],['Shad Artisan Coatings',null],['Skip2u','https://skip2u.com.au'],['Sydney Plumb Jobs','https://sydneyplumbjobs.com.au'],['TasTow','https://tastow.com.au'],['VIP Reblocking','https://vipreblocking.au'],['VV Glass','https://vvglass.com.au'],['Williams Excavations','https://williamsexcavations.com.au'],
+];
+
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const between = (a, b) => Math.round(a + rnd() * (b - a));
+const NOW = new Date();
+const minsAgo = m => new Date(NOW - m * 60000);
+const SLOW_MS = 3000, SSL_WARN_DAYS = 14;
+const SEO = ['optimised', 'in_progress', 'needs_work', 'not_reviewed'];
+
+const sites = CLIENTS.map(([name, url], i) => {
+  const base = (i % 13 === 5) ? between(3200, 5200) : between(250, 1800);
+  const s = {
+    id: i + 1, name, url, active: true, status: url ? 'up' : 'no_website',
+    base, last_ms: url ? Math.round(base * (0.85 + rnd() * 0.4)) : null, code: url ? 200 : null,
+    checked: url ? minsAgo(between(1, 4)) : null, error: null, down_since: null, failures: 0,
+    ssl: url ? new Date(+NOW + between(20, 85) * 864e5) : null, issuer: url ? (rnd() > .25 ? "Let's Encrypt" : 'Sectigo Limited') : null,
+    seo: SEO[i % 4], contact: null, phone: null, email: null, notes: '',
+    uptime: url ? +(99.2 + rnd() * 0.8).toFixed(2) : null,
+  };
+  return s;
+});
+const byName = n => sites.find(s => s.name === n);
+Object.assign(byName('Hybrid Haus'), { status: 'down', down_since: minsAgo(38), failures: 7, code: null, last_ms: null, error: 'Timed out. cURL error 28: Operation timed out after 20001 milliseconds with 0 bytes received', uptime: 98.71 });
+Object.assign(byName('TasTow'), { status: 'down', down_since: minsAgo(12), failures: 2, code: 500, last_ms: null, error: 'HTTP 500 Internal Server Error', uptime: 99.12 });
+Object.assign(byName('Narrowtech'), { status: 'pending', checked: null, last_ms: null, code: null, ssl: null, issuer: null, uptime: null });
+Object.assign(byName('Baccara Store'), { status: 'paused', active: false });
+byName('Skip2u').ssl = new Date(+NOW + 6 * 864e5);
+byName('Arrow Turf').ssl = new Date(+NOW + 11 * 864e5);
+Object.assign(byName('Kirra Services'), { ssl: null, issuer: null, ssl_error: 'No SSL certificate found on port 443' });
+Object.assign(byName('Custom 44'), { contact: 'Jordan Lee', phone: '0400 123 456', email: 'jordan@example.com', notes: 'WooCommerce store, theme built by us. Hosting renews in March.', seo: 'optimised' });
+Object.assign(byName('Carindale Medical'), { contact: 'Practice Manager', phone: '07 3000 0000' });
+Object.assign(byName('Hybrid Haus'), { contact: 'Sam Nguyen', phone: '0411 222 333', notes: 'Hosted on client’s own VPS.' });
+
+const TEAM = [
+  { name: 'Demo Admin', email: 'admin@ouragency.com.au', role: 'admin', alerts: true },
+  { name: 'Alex Rivera', email: 'alex@ouragency.com.au', role: 'admin', alerts: true },
+  { name: 'Mia Santos', email: 'mia@ouragency.com.au', role: 'staff', alerts: true },
+  { name: 'Ben Carter', email: 'ben@ouragency.com.au', role: 'staff', alerts: false },
+];
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const LABEL = { up: 'Up', down: 'Down', pending: 'Not checked yet', no_website: 'No website yet', paused: 'Paused' };
+const SEO_LABEL = { not_reviewed: 'Not reviewed', needs_work: 'Needs work', in_progress: 'In progress', optimised: 'Optimised' };
+const ICON = { up: '✓', down: '✕', pending: '◷', no_website: '–', paused: '❚❚' };
+const ORDER = { down: 0, pending: 1, up: 2, paused: 3, no_website: 4 };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const host = u => u ? u.replace(/^https?:\/\//, '').replace(/\/$/, '') : null;
+const fmt = n => n == null ? '—' : n.toLocaleString('en-AU');
+const ms = n => n == null ? '—' : fmt(n) + ' ms';
+const since = d => { if (!d) return 'Never'; const m = Math.round((NOW - d) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} minute${m > 1 ? 's' : ''} ago` : `${Math.round(m / 60)} hours ago`; };
+const dur = d => { const m = Math.round((NOW - d) / 60000); return m < 60 ? `${m} minutes` : `${Math.floor(m / 60)}h ${m % 60}m`; };
+const date = d => d ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const dt = d => d.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+const daysLeft = s => s.ssl ? Math.floor((s.ssl - NOW) / 864e5) : null;
+const sslSoon = s => s.active && s.ssl && daysLeft(s) <= SSL_WARN_DAYS;
+const badge = st => `<span class="badge b-${st}">${ICON[st]} ${LABEL[st]}</span>`;
+const seoBadge = v => `<span class="badge b-${v}">${SEO_LABEL[v]}</span>`;
+const problemsFirst = arr => [...arr].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.name.localeCompare(b.name));
+const count = st => sites.filter(s => s.status === st).length;
+const monitored = () => sites.filter(s => s.active && s.url);
+
+function checkHistory(s) {
+  // 7 days of 5-minute checks would be a lot; show one every 30 min for the chart, newest first.
+  if (s._h) return s._h;
+  const out = [];
+  let r = s.id * 97;
+  const rr = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 48 * 7; i++) {
+    const when = new Date(+NOW - (i * 30 + 2) * 60000);
+    let up = rr() > 0.004;
+    if (s.status === 'down' && when > s.down_since) up = false;
+    if (s.status === 'pending' || !s.url) break;
+    out.push({ when, up, code: up ? 200 : (s.code ?? null), ms: up ? Math.round(s.base * (0.75 + rr() * 0.55) * (1 + 0.25 * Math.sin(i / 8))) : null, error: up ? '' : (s.error || 'HTTP 503 Service Unavailable') });
+  }
+  return (s._h = out);
+}
+
+function toast(title, body, ok = true) {
+  const t = document.getElementById('toast');
+  t.style.borderLeftColor = ok ? 'var(--up)' : 'var(--down)';
+  t.innerHTML = `<b>${esc(title)}</b><span class="sub">${esc(body)}</span>`;
+  t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+function checkNow(id) {
+  const s = sites.find(x => x.id === id);
+  if (s.status === 'down') return toast(`${s.name} is not responding`, s.error, false);
+  s.checked = new Date(); s.last_ms = Math.round(s.base * (0.85 + Math.random() * 0.3)); s.code = 200;
+  if (s.status === 'pending') s.status = 'up';
+  toast(`${s.name} is up`, `HTTP 200 in ${fmt(s.last_ms)} ms. (Demo: no real request was made.)`);
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// Views
+// ---------------------------------------------------------------------------
+function viewDashboard() {
+  const total = sites.length, paused = count('paused'), nows = count('no_website');
+  const withSite = total - nows;
+  const ssl = sites.filter(sslSoon).length;
+  const seoOk = sites.filter(s => s.seo === 'optimised').length;
+  const mon = monitored().filter(s => s.uptime != null);
+  const uptime = (mon.reduce((a, s) => a + s.uptime, 0) / mon.length).toFixed(2);
+  const ups = sites.filter(s => s.status === 'up' && s.last_ms);
+  const avg = Math.round(ups.reduce((a, s) => a + s.base, 0) / ups.length);
+  const stat = (label, icon, value, desc, cls = 'c-muted', href = '#sites') =>
+    `<a class="card stat" href="${href}"><div class="label">${icon} ${label}</div><div class="value">${value}</div><div class="desc ${cls}">${desc}</div></a>`;
+  const legend = ['up', 'down', 'pending', 'no_website', 'paused'].filter(count).map(st => `<span><i class="dot ${st}"></i>${LABEL[st]} <b>${count(st)}</b></span>`).join('');
+  const chips = problemsFirst(sites).map(s => {
+    const sub = s.status === 'down' ? 'Down ' + dur(s.down_since) : s.status === 'up' ? ms(s.last_ms) : LABEL[s.status];
+    const slow = s.status === 'up' && s.last_ms >= SLOW_MS;
+    return `<a class="chip ${s.status}" href="#site/${s.id}" title="${esc(s.name)} · ${esc(host(s.url) || 'No website yet')}${s.error ? ' · ' + esc(s.error) : ''}">
+      <i class="dot ${s.status}"></i><span class="t"><span class="n">${esc(s.name)}</span><span class="s ${slow ? 'slow' : ''}">${sub}</span></span></a>`;
+  }).join('');
+  const slow = monitored().filter(s => s.status !== 'pending').map(s => ({ s, avg: Math.round(checkHistory(s).filter(h => h.up).reduce((a, h, _, arr) => a + h.ms / arr.length, 0)) }))
+    .sort((a, b) => b.avg - a.avg).slice(0, 10);
+  const down = count('down');
+  return `
+  <div class="page-head"><h1>Air traffic control</h1></div>
+  <div class="grid stats">
+    ${stat('Total sites', '◍', total, `${total - paused - nows} monitored · ${paused} paused · ${nows} no website`)}
+    ${stat('Up', '✓', count('up'), 'Responding normally', 'c-up', '#sites?status=up')}
+    ${stat('Down', '✕', down, down ? 'Needs attention ⚠' : 'All clear', down ? 'c-down' : 'c-up', '#sites?status=down')}
+    ${stat('Not checked yet', '◷', count('pending'), 'Waiting for the first check', 'c-warn', '#sites?status=pending')}
+    ${stat('SSL expiring soon', '🔒', ssl, `Within ${SSL_WARN_DAYS} days`, ssl ? 'c-warn' : 'c-up', '#sites?ssl=1')}
+    ${stat('SEO optimised', '✦', seoOk, `of ${withSite} websites`, 'c-muted', '#sites?seo=optimised')}
+    ${stat('Uptime (30 days)', '〰', uptime + '%', 'All checks, all sites', uptime >= 99.5 ? 'c-up' : 'c-warn')}
+    ${stat('Avg response time', 'ϟ', fmt(avg) + ' ms', 'Successful checks, last 24 hours')}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Status board</h2><p>Every client website. Down sites first. Refreshes every minute.</p></div><div class="legend">${legend}</div></div>
+    <div class="card-body"><div class="board">${chips}</div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Slowest sites</h2><p>Average response time of successful checks over the last 7 days. A starting point for speed work.</p></div></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Name</th><th>Website</th><th class="num">7-day average</th><th class="num">Last check</th><th>Status</th></tr></thead><tbody>
+    ${slow.map(({ s, avg }, i) => `<tr class="click" onclick="location.hash='site/${s.id}'"><td>${i + 1}</td><td><b>${esc(s.name)}</b></td><td class="sub">${host(s.url)}</td>
+      <td class="num"><b class="${avg >= SLOW_MS ? 'c-down' : avg >= SLOW_MS / 2 ? 'c-warn' : 'c-up'}">${fmt(avg)} ms</b></td><td class="num">${ms(s.last_ms)}</td><td>${badge(s.status)}</td></tr>`).join('')}
+    </tbody></table></div>
+  </div>`;
+}
+
+function viewSites(params) {
+  const q = (params.get('q') || '').toLowerCase(), st = params.get('status') || '', seo = params.get('seo') || '', ssl = params.get('ssl') === '1';
+  const rows = problemsFirst(sites).filter(s =>
+    (!q || [s.name, s.url, s.contact, s.phone].join(' ').toLowerCase().includes(q)) &&
+    (!st || s.status === st) && (!seo || s.seo === seo) && (!ssl || sslSoon(s)));
+  const opt = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
+  const sslCell = s => {
+    if (s.ssl_error) return `<span class="sub" title="${esc(s.ssl_error)}">—</span>`;
+    if (!s.ssl) return '<span class="sub">—</span>';
+    const d = daysLeft(s);
+    return `<span class="${d <= SSL_WARN_DAYS ? 'c-warn' : ''}" title="${d} days left · ${esc(s.issuer)}">${date(s.ssl)}</span>`;
+  };
+  return `
+  <div class="crumbs">Sites › List</div>
+  <div class="page-head"><h1>Sites</h1><div class="actions"><button class="btn" onclick="toast('Add site','Admins get a form here: name, URL, monitoring, SEO status, contact and notes.')">Add site</button></div></div>
+  <div class="card">
+    <div class="toolbar">
+      <input id="q" placeholder="Search name, URL or contact" value="${esc(q)}">
+      <select id="fStatus"><option value="">All statuses</option>${opt(LABEL, st)}</select>
+      <select id="fSeo"><option value="">All SEO</option>${opt(SEO_LABEL, seo)}</select>
+      <label class="sub"><input type="checkbox" id="fSsl" ${ssl ? 'checked' : ''}> SSL expiring soon</label>
+      <span class="count">${rows.length} of ${sites.length} sites</span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Status</th><th>Name</th><th>Website</th><th>Checked</th><th class="num">Response</th><th>SSL expires</th><th>SEO</th><th>Contact</th><th></th></tr></thead>
+      <tbody>${rows.map(s => `
+        <tr class="click" onclick="location.hash='site/${s.id}'">
+          <td title="${esc(s.status === 'up' ? '' : s.error || '')}">${badge(s.status)}</td>
+          <td class="wrap"><b>${esc(s.name)}</b><div class="sub">${esc(host(s.url) || 'No website yet')}</div></td>
+          <td>${s.url ? `<a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open ${esc(host(s.url))}">↗</a>` : '<span class="sub">–</span>'}</td>
+          <td class="${s.checked ? '' : 'sub'}">${since(s.checked)}</td>
+          <td class="num ${s.last_ms >= SLOW_MS ? 'c-warn' : ''}">${ms(s.last_ms)}</td>
+          <td>${sslCell(s)}</td>
+          <td>${seoBadge(s.seo)}</td>
+          <td>${s.contact ? `${esc(s.contact)}<div class="sub">${esc(s.phone || s.email || '')}</div>` : '<span class="sub">—</span>'}</td>
+          <td>${s.active && s.url ? `<button class="iconbtn" onclick="event.stopPropagation();checkNow(${s.id})" title="Check now">⟳</button>` : ''}</td>
+        </tr>`).join('') || `<tr><td colspan="9" class="sub" style="text-align:center;padding:40px">No sites match.</td></tr>`}
+      </tbody></table></div>
+  </div>`;
+}
+
+function spark(h) {
+  const pts = h.filter(x => x.up).slice(0, 7 * 48).reverse();
+  if (!pts.length) return '<p class="sub">No response times yet.</p>';
+  const W = 1000, H = 120, max = Math.max(...pts.map(p => p.ms)) * 1.1;
+  const xy = pts.map((p, i) => `${(i / (pts.length - 1)) * W},${H - (p.ms / max) * H}`).join(' ');
+  const slowY = H - (SLOW_MS / max) * H;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    ${slowY > 0 ? `<line x1="0" x2="${W}" y1="${slowY}" y2="${slowY}" stroke="#f59e0b" stroke-dasharray="6 6" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ''}
+    <polyline points="0,${H} ${xy} ${W},${H}" fill="rgba(2,132,199,.08)" stroke="none"/>
+    <polyline points="${xy}" fill="none" stroke="#0284c7" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+    <div class="sub" style="display:flex;justify-content:space-between"><span>7 days ago</span><span>${slowY > 0 ? '<span class="c-warn">- - slow (3,000 ms)</span>' : ''}</span><span>now</span></div>`;
+}
+
+function viewSite(id, params) {
+  const s = sites.find(x => x.id === +id);
+  if (!s) return '<p>Site not found.</p>';
+  const h = checkHistory(s);
+  const onlyFailed = params.get('failed') === '1';
+  const rows = h.filter(x => !onlyFailed || !x.up).slice(0, 15);
+  const d = daysLeft(s);
+  return `
+  <div class="crumbs"><a href="#sites">Sites</a> › ${esc(s.name)} › View</div>
+  <div class="page-head"><h1>${esc(s.name)}</h1><div class="actions">
+    ${s.active && s.url ? `<button class="btn" onclick="checkNow(${s.id})">⟳ Check now</button>` : ''}
+    <button class="btn" onclick="toast('Edit','Staff can edit SEO status, contact and notes. Admins can also change the name, URL and monitoring switch.')">Edit</button></div></div>
+  <div class="card"><div class="card-head"><h2>Status</h2></div><div class="card-body"><div class="kv">
+    <div><div class="k">Status</div>${badge(s.status)}</div>
+    <div><div class="k">Website</div>${s.url ? `<a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(host(s.url))}</a>` : '<span class="sub">No website yet</span>'}</div>
+    <div><div class="k">Last checked</div>${since(s.checked)}</div>
+    <div><div class="k">Response time</div>${ms(s.last_ms)}</div>
+    <div><div class="k">Status code</div>${s.code ?? '—'}</div>
+    ${s.status === 'down' ? `<div><div class="k">Down since</div>${dt(s.down_since)}</div><div><div class="k">Failed rounds in a row</div>${s.failures}</div>` : ''}
+    <div><div class="k">Uptime (30 days)</div>${s.uptime != null ? s.uptime + '%' : '<span class="sub">No data yet</span>'}</div>
+    ${s.error && s.status === 'down' ? `<div class="full"><div class="k">Last error</div><span class="c-down">${esc(s.error)}</span></div>` : ''}
+  </div></div></div>
+  ${s.url ? `<div class="card"><div class="card-head"><h2>Response time, last 7 days</h2></div><div class="card-body">${spark(h)}</div></div>` : ''}
+  <div class="card"><div class="card-head"><h2>SSL certificate</h2></div><div class="card-body"><div class="kv">
+    <div><div class="k">Expires</div>${s.ssl ? `<span class="${d <= SSL_WARN_DAYS ? 'c-warn' : ''}">${date(s.ssl)}</span><div class="sub">${d} days left</div>` : '<span class="sub">Not read yet</span>'}</div>
+    <div><div class="k">Issuer</div>${esc(s.issuer || '—')}</div>
+    <div><div class="k">Last read</div>${s.ssl || s.ssl_error ? '3 hours ago' : 'Never'}</div>
+    ${s.ssl_error ? `<div><div class="k">Problem</div><span class="c-down">${esc(s.ssl_error)}</span></div>` : ''}
+  </div></div></div>
+  <div class="card"><div class="card-head"><h2>SEO and contact</h2></div><div class="card-body"><div class="kv">
+    <div><div class="k">SEO status</div>${seoBadge(s.seo)}</div>
+    <div><div class="k">Contact</div>${esc(s.contact || '—')}</div>
+    <div><div class="k">Email</div>${s.email ? `<a class="ext" href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : '—'}</div>
+    <div><div class="k">Phone</div>${esc(s.phone || '—')}</div>
+    <div class="full"><div class="k">Notes</div>${s.notes ? esc(s.notes) : '<span class="sub">No notes</span>'}</div>
+  </div></div></div>
+  <div class="card"><div class="card-head"><div><h2>Check history</h2><p>Every check is stored for 90 days. Showing the latest 15${onlyFailed ? ' failed' : ''} (preview data at 30-minute spacing).</p></div>
+    <div class="legend"><label><input type="checkbox" ${onlyFailed ? 'checked' : ''} onchange="location.hash='site/${s.id}'+(this.checked?'?failed=1':'')"> Failed only</label></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Checked</th><th>Result</th><th>Code</th><th class="num">Response</th><th>Error</th></tr></thead><tbody>
+    ${rows.map(x => `<tr><td class="nw">${dt(x.when)}</td><td class="nw">${x.up ? '<span class="c-up">✓ Up</span>' : '<span class="c-down">✕ Failed</span>'}</td><td>${x.code ?? '—'}</td>
+      <td class="num ${x.ms >= SLOW_MS ? 'c-warn' : ''}">${ms(x.ms)}</td><td class="c-down wrap" style="max-width:none">${esc(x.error)}</td></tr>`).join('') || '<tr><td colspan="5" class="sub" style="text-align:center;padding:30px">No checks yet.</td></tr>'}
+    </tbody></table></div></div>`;
+}
+
+function viewTeam() {
+  return `
+  <div class="crumbs">Team › List</div>
+  <div class="page-head"><h1>Team</h1><div class="actions"><button class="btn" onclick="toast('New user','Name, email, password, role (Admin / Staff) and the Receives alerts switch.')">New user</button></div></div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Alerts</th><th></th></tr></thead><tbody>
+  ${TEAM.map((u, i) => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="badge b-${u.role}">${u.role === 'admin' ? 'Admin' : 'Staff'}</span></td>
+    <td>${u.alerts ? '<span class="c-up">✓</span>' : '<span class="sub">✕</span>'}</td><td class="sub">Edit${i ? ' · Delete' : ''}</td></tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="card"><div class="card-body sub">
+    <b style="color:var(--text)">Admin</b>: everything, including managing users and deleting sites. &nbsp;
+    <b style="color:var(--text)">Staff</b>: view sites, edit SEO, contacts and notes, run checks. Only admins see this page. Admins cannot delete themselves.
+  </div></div>`;
+}
+
+function viewEmail(params) {
+  const which = params.get('m') || 'summary';
+  const tab = (k, l) => `<button class="${which === k ? 'on' : ''}" onclick="location.hash='email?m=${k}'">${l}</button>`;
+  const hh = byName('Hybrid Haus'), ssl = sites.filter(sslSoon).sort((a, b) => a.ssl - b.ssl);
+  const downs = sites.filter(s => s.status === 'down');
+  const mon = monitored().filter(s => s.uptime != null);
+  const up30 = (mon.reduce((a, s) => a + s.uptime, 0) / mon.length).toFixed(2);
+  const slow = monitored().filter(s => s.status === 'up').sort((a, b) => b.base - a.base).slice(0, 10);
+  const btn = '<a class="mbtn" href="#dashboard">Open the monitor</a>';
+  const mails = {
+    summary: [`Daily website summary, ${NOW.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}: ${count('up')} up, ${downs.length} down`, `
+      <h3>Daily website summary</h3>
+      <table><tr><th>Sites</th><th>Up</th><th>Down</th><th>Not checked yet</th><th>Paused</th><th>No website</th></tr>
+      <tr><td>${sites.length}</td><td>${count('up')}</td><td><b>${downs.length}</b></td><td>${count('pending')}</td><td>${count('paused')}</td><td>${count('no_website')}</td></tr></table>
+      <p>Uptime, last 24 hours: <b>99.54%</b> · last 30 days: <b>${up30}%</b> · average response (24h): <b>1,347 ms</b></p>
+      <h4>Down right now</h4>
+      <table><tr><th>Site</th><th>Down since</th><th>Problem</th></tr>${downs.map(s => `<tr><td class="wrap">${esc(s.name)} (${host(s.url)})</td><td>${dur(s.down_since)}</td><td class="wrap">${esc(s.error.slice(0, 60))}${s.error.length > 60 ? '…' : ''}</td></tr>`).join('')}</table>
+      <p>Not checked yet: ${sites.filter(s => s.status === 'pending').map(s => esc(s.name)).join(', ')}.</p>
+      <h4>SSL certificates expiring within ${SSL_WARN_DAYS} days</h4>
+      <table><tr><th>Site</th><th>Expires</th><th class="num">Days left</th></tr>${ssl.map(s => `<tr><td>${esc(s.name)}</td><td>${date(s.ssl)}</td><td class="num">${daysLeft(s)}</td></tr>`).join('')}</table>
+      <h4>Slowest sites (average, last 24 hours)</h4>
+      <table><tr><th>Site</th><th class="num">Average response</th></tr>${slow.map(s => `<tr><td>${esc(s.name)}</td><td class="num">${s.base >= SLOW_MS ? `<b>${fmt(s.base)} ms</b>` : fmt(s.base) + ' ms'}</td></tr>`).join('')}</table>
+      <div style="text-align:center">${btn}</div>`],
+    down: [`[DOWN] ${hh.name} (${host(hh.url)})`, `
+      <h3>${esc(hh.name)} is down</h3>
+      <p><b>${esc(hh.url)}</b> has failed ${hh.failures} checks in a row.</p>
+      <table><tr><td>Problem</td><td class="wrap">${esc(hh.error)}</td></tr><tr><td>Status code</td><td>none</td></tr>
+      <tr><td>First failed</td><td>${dt(hh.down_since)} (Asia/Manila)</td></tr><tr><td>Client contact</td><td>${esc(hh.contact)} · ${esc(hh.phone)}</td></tr></table>
+      <div style="text-align:center"><a class="mbtn" style="background:#dc2626" href="#site/${hh.id}">Open in the monitor</a></div>
+      <p>You will get another email when it recovers.</p>`],
+    recovered: [`[RECOVERED] ${hh.name} is back up (down for 47 minutes)`, `
+      <h3>${esc(hh.name)} is back up</h3>
+      <p><b>${esc(hh.url)}</b> is responding again (HTTP 200, 812 ms).</p>
+      <table><tr><td>Down from</td><td>${dt(hh.down_since)} (Asia/Manila)</td></tr><tr><td>Recovered</td><td>${dt(new Date(+hh.down_since + 47 * 60000))} (Asia/Manila)</td></tr><tr><td>Downtime</td><td><b>47 minutes</b></td></tr></table>
+      <div style="text-align:center"><a class="mbtn" style="background:#16a34a" href="#site/${hh.id}">Open in the monitor</a></div>`],
+    ssl: [`[SSL] ${ssl.length} certificates expire within ${SSL_WARN_DAYS} days`, `
+      <h3>SSL certificates expiring soon</h3>
+      <p>These certificates expire within ${SSL_WARN_DAYS} days. Most hosts renew automatically; check any that are still listed tomorrow.</p>
+      <table><tr><th>Site</th><th>Expires</th><th class="num">Days left</th><th>Issuer</th></tr>${ssl.map(s => `<tr><td>${esc(s.name)} (${host(s.url)})</td><td>${date(s.ssl)}</td><td class="num">${daysLeft(s)}</td><td>${esc(s.issuer)}</td></tr>`).join('')}</table>
+      <div style="text-align:center">${btn}</div>`],
+  };
+  const [subject, body] = mails[which];
+  return `
+  <div class="page-head"><h1>Email previews</h1></div>
+  <div class="tabs">${tab('summary', 'Daily summary (08:00 Manila)')}${tab('down', 'Site down')}${tab('recovered', 'Site recovered')}${tab('ssl', 'SSL expiring')}</div>
+  <div class="mail-wrap">
+    <div class="mail-meta"><b>From:</b> Website Monitor &lt;monitor@ouragency.com.au&gt; &nbsp; <b>Bcc:</b> everyone with “Receives alerts” on + ALERT_EMAILS<br><b>Subject:</b> ${esc(subject)}</div>
+    <div style="text-align:center;font-weight:700;color:#18181b;font-size:17px;margin-bottom:16px">Client Website Monitor</div>
+    <div class="mail">${body}</div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Router
+// ---------------------------------------------------------------------------
+function render() {
+  const [path, query] = (location.hash.slice(1) || 'dashboard').split('?');
+  const params = new URLSearchParams(query || '');
+  const [view, arg] = path.split('/');
+  const app = document.getElementById('app');
+  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'team' ? viewTeam() : view === 'email' ? viewEmail(params) : viewDashboard();
+  const active = view === 'site' ? 'sites' : (['sites', 'team', 'email'].includes(view) ? view : 'dashboard');
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === active));
+  const d = count('down'); document.getElementById('navDown').textContent = d ? `${d} down` : '';
+  document.getElementById('navDown').style.display = d ? '' : 'none';
+
+  if (view === 'sites') {
+    const update = () => {
+      const p = new URLSearchParams();
+      const q = document.getElementById('q').value.trim(); if (q) p.set('q', q);
+      const st = document.getElementById('fStatus').value; if (st) p.set('status', st);
+      const seo = document.getElementById('fSeo').value; if (seo) p.set('seo', seo);
+      if (document.getElementById('fSsl').checked) p.set('ssl', '1');
+      window.history.replaceState(null, '', '#sites' + (p.toString() ? '?' + p : ''));
+      render();
+      const el = document.getElementById('q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+    };
+    document.getElementById('q').addEventListener('input', update);
+    ['fStatus', 'fSeo', 'fSsl'].forEach(id => document.getElementById(id).addEventListener('change', update));
+  }
+}
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+render();
+</script>
+</body>
+</html>
