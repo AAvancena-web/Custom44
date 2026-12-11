@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Client Website Monitor · Digital Movement</title>
-<meta name="claude:search" content="Clickable mock-up of an internal client dashboard for a web agency, with demo data. It opens on a Needs attention list for every team (website, SEO, Google Ads, socials, client managers), with each item's owner and age, above the list of client sites with red, amber or green health lights. A Viewing as switch shows one person's clients and to-dos. Each client page has uptime and SSL, plus panels for website care, Search Console numbers, ad spend against budget, social posting, fees and renewals, and a notes timeline. A collapsed overview shows monthly fees, fees at risk, a status board and the slowest sites. Like an agency account-health or client-success board.">
+<meta name="claude:search" content="Clickable mock-up of an internal client dashboard for a web agency, with demo data. It opens on a Needs attention list for every team (website, SEO, Google Ads, socials, client managers), with each item's owner and age, above the list of client sites with red, amber or green health lights. A Viewing as switch shows one person's clients and to-dos. Each client page has uptime and SSL, plus panels for website care, Search Console numbers, ad spend against budget, social posting, fees and renewals, and a notes timeline. A New button assigns tasks (also straight from a Needs attention item) and adds a client website or a website project in development with onboarding tasks; a Tasks page lists them by person and due date. A Calendar shows Philippine holidays (the team's days off) and Australian public holidays (when clients are closed) alongside task due dates, renewals, launches and SSL expiry. A collapsed overview shows monthly fees, fees at risk, a status board and the slowest sites. Like an agency account-health or client-success board.">
 <style>
   :root {
     --bg: #f8fafc; --card: #fff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
@@ -172,6 +172,89 @@
   .tabs button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 6px 12px; }
   .tabs button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
   .grid + .grid { margin-top: 20px; }
+  [hidden] { display: none !important; }
+  .holiday-strip { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 16px; border-radius: 10px; background: #fff; border: 1px solid var(--border); font-size: 13.5px; }
+  .holiday-strip:hover { border-color: var(--accent); }
+  .holiday-strip .go { margin-left: auto; color: var(--accent); font-weight: 600; }
+  .htype { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .htype-regular { color: var(--down-text); background: #fff1f2; border-color: #fecdd3; }
+  .htype-special { color: var(--warn-text); background: var(--warn-soft); border-color: var(--warn-border); }
+  .htype-au { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+  .cal .day.hol-au { background: #f5f9ff; } .cal .hol-au-l { font-size: 11.5px; font-weight: 700; line-height: 1.25; color: #1d4ed8; }
+  .hol-flag.au { color: #1d4ed8; }
+  .htype-working { color: #475569; background: #f8fafc; border-color: var(--border); }
+  .cal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+  .cal-layout > .card { margin-top: 0; }
+  .cal-layout .side > .card + .card { margin-top: 20px; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal .dow { padding: 9px 10px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); background: #f8fafc; }
+  .cal .day { min-height: 118px; border-right: 1px solid #eef2f6; border-bottom: 1px solid #eef2f6; padding: 6px 7px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .cal .day:nth-child(7n) { border-right: 0; }
+  .cal .day.we { background: #fafbfc; }
+  .cal .day.out { background: #fcfcfd; } .cal .day.out > * { opacity: .45; }
+  .cal .day.hol-regular { background: #fff5f6; } .cal .day.hol-special { background: #fffcf0; }
+  .cal .dn { font-size: 12.5px; font-weight: 600; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 999px; }
+  .cal .day.today .dn { background: var(--accent); color: #fff; }
+  .cal .hol { font-size: 11.5px; font-weight: 700; line-height: 1.25; }
+  .cal .hol-regular .hol { color: var(--down-text); } .cal .hol-special .hol { color: var(--warn-text); } .cal .hol-working .hol { color: #475569; }
+  .ev { font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 6px; border-radius: 5px; line-height: 1.5; }
+  a.ev:hover { filter: brightness(.95); }
+  .ev-task { background: var(--primary-soft); color: var(--primary); } .ev-task.late { background: var(--down-soft); color: var(--down-text); }
+  .ev-renew { background: #ecfeff; color: #0e7490; } .ev-launch { background: var(--up-soft); color: var(--up-text); } .ev-ssl { background: var(--warn-soft); color: var(--warn-text); }
+  .ev-more { font-size: 11px; color: var(--muted); padding-left: 6px; }
+  .cal-nav { display: flex; align-items: center; gap: 8px; }
+  .cal-nav h2 { min-width: 170px; text-align: center; }
+  .hol-list { list-style: none; margin: 0; padding: 0; }
+  .hol-list li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+  .hol-list li:last-child { border-bottom: 0; }
+  .hol-list .dbox { width: 44px; flex: none; text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 3px 0; line-height: 1.15; }
+  .hol-list .dbox b { display: block; font-size: 16px; } .hol-list .dbox span { font-size: 10.5px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .hol-flag { font-size: 11.5px; font-weight: 600; color: var(--warn-text); }
+  @media (max-width: 1100px) { .cal-layout { grid-template-columns: 1fr; } .cal .day { min-height: 90px; } }
+  @media (max-width: 800px) { .cal .ev, .cal .ev-more { display: none; } .cal .day { min-height: 56px; } .cal .hol { font-size: 10px; } }
+  .b-building { color: var(--primary); background: var(--primary-soft); border-color: #ddd0ee; }
+  nav.side .badge-count { margin-left: auto; font-size: 11.5px; color: var(--primary); background: var(--primary-soft); padding: 1px 7px; border-radius: 6px; }
+  .btn.big { height: 46px; padding: 0 18px; font-size: 15px; border-radius: 10px; }
+  .newmenu { position: relative; }
+  .newmenu .menu { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 18px 50px rgba(15,23,42,.18); width: 290px; padding: 6px; display: none; z-index: 30; }
+  .newmenu .menu.open { display: block; }
+  .newmenu .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-weight: 600; color: var(--text); }
+  .newmenu .menu button:hover { background: var(--accent-soft); }
+  .newmenu .menu .sub { display: block; font-weight: 400; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; justify-content: center; align-items: flex-start; padding: 5vh 16px; z-index: 40; overflow-y: auto; }
+  .modal { background: #fff; border-radius: 14px; width: min(720px, 100%); box-shadow: 0 30px 80px rgba(15,23,42,.3); }
+  .modal-head { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; }
+  .modal-head h2 { margin: 0; font-size: 18px; }
+  .modal-head .x { margin-left: auto; border: 0; background: none; font-size: 18px; color: var(--muted); }
+  .modal-body { padding: 20px 24px; }
+  .modal-foot { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: #f8fafc; border-radius: 0 0 14px 14px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .field.full { grid-column: 1 / -1; }
+  .field > label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .field input:not([type=checkbox]), .field select, .field textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font: inherit; background: #fff; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: 3px solid rgba(216,30,120,.15); border-color: var(--accent); }
+  .field input:disabled { background: #f1f5f9; color: var(--faint); }
+  .field.bad input, .field.bad .svc-fees { border-color: var(--down); }
+  .field .err { color: var(--down-text); font-size: 12.5px; margin-top: 5px; }
+  .field .hint { color: var(--muted); font-size: 12.5px; margin-top: 5px; }
+  .field.check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+  .linked { background: var(--warn-soft); border: 1px solid var(--warn-border); border-radius: 8px; padding: 9px 12px; font-size: 13px; color: var(--warn-text); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg button { text-align: left; border: 1px solid var(--border); background: #fff; border-radius: 10px; padding: 10px 12px; font-weight: 600; color: var(--text); }
+  .seg button span { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .seg button.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .svc-fees { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 1px solid transparent; border-radius: 10px; }
+  .svc-fee { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  .svc-fee .money-in { margin-left: auto; display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; }
+  .svc-fee .money-in input { width: 84px; border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; font: inherit; text-align: right; }
+  .issue .ta { flex: none; width: 104px; text-align: right; }
+  .task-chip { font-size: 12px; font-weight: 600; color: var(--up-text); background: var(--up-soft); border: 1px solid var(--up-border); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+  .pri { font-size: 12.5px; font-weight: 600; } .pri-high { color: var(--down-text); } .pri-normal { color: #334155; } .pri-low { color: var(--faint); }
+  tr.done td { color: var(--muted); } tr.done b { text-decoration: line-through; font-weight: 500; }
+  .who { display: flex; align-items: center; gap: 8px; }
+  .st-sel { border: 1px solid var(--border); border-radius: 7px; padding: 4px 8px; font: inherit; font-size: 13px; background: #fff; }
+  .from-issue { font-size: 11.5px; color: var(--warn-text); font-weight: 600; }
+  @media (max-width: 800px) { .form-grid, .seg, .svc-fees { grid-template-columns: 1fr; } .issue .ta { width: auto; } .btn.big { height: 38px; padding: 0 12px; } }
   code.tag { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; color: var(--text); }
   .list-card th, .list-card td { padding-left: 13px; padding-right: 13px; }
   .viewas { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
@@ -251,6 +334,11 @@
     <div class="results" id="results" role="listbox"></div>
   </div>
   <div class="head-right">
+    <div class="newmenu"><button class="btn big" onclick="toggleNew(event)">＋ New</button>
+      <div class="menu" id="newMenu">
+        <button onclick="openTaskForm()">☑ Task<span class="sub">Assign work to someone on the team</span></button>
+        <button onclick="openSiteForm()">◍ Website or project<span class="sub">Add a client site, a new build or a client with no site yet</span></button>
+      </div></div>
     <div class="avatar" id="avatar" title="Martey Quaye">MQ</div>
   </div>
 </header>
@@ -258,6 +346,8 @@
   <nav class="side" id="nav">
     <a href="#dashboard" data-nav="dashboard">⌂ <span>Dashboard</span></a>
     <a href="#sites" data-nav="sites">◍ <span>Sites</span><span class="badge-down" id="navDown"></span></a>
+    <a href="#tasks" data-nav="tasks">☑ <span>Tasks</span><span class="badge-count" id="navTasks"></span></a>
+    <a href="#calendar" data-nav="calendar">▦ <span>Calendar</span></a>
     <a href="#team" data-nav="team">⚇ <span>Team</span></a>
     <div class="sep">Emails</div>
     <a href="#email" data-nav="email">✉ <span>Email previews</span></a>
@@ -265,6 +355,7 @@
   <main id="app"></main>
 </div>
 <div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
 
 <script>
 // ---------------------------------------------------------------------------
@@ -404,13 +495,70 @@ byName('VIP Reblocking').tracking.gsc = false;                             // Se
 Object.assign(addSvc('Eloping Weddings', 'seo').tracking, { ga4Count: 2 }); // GA4 installed twice
 Object.assign(byName('Custom 44').tracking, { ga4: 'G-7KQ2M9XP4D', gtm: 'GTM-W3N8KQ5', gsc: true, bing: true, pixel: '284719305617284' });
 
+// Philippine holidays (the team works on Manila time).
+// regular = regular holiday, special = special non-working day, working = special working day.
+// 2026 follows the official proclamation; 2027 is expected dates until its proclamation is out,
+// and the Eid holidays are only fixed by a separate proclamation close to the date.
+// In the real app admins keep this list up to date.
+const HOL_TYPE = { regular: 'Regular holiday', special: 'Special non-working day', working: 'Special working day' };
+const HOLIDAYS = [
+  ['2026-01-01', 'New Year’s Day', 'regular'], ['2026-02-17', 'Chinese New Year', 'special'], ['2026-02-25', 'EDSA People Power Revolution Anniversary', 'working'],
+  ['2026-03-20', 'Eid’l Fitr', 'regular', true], ['2026-04-02', 'Maundy Thursday', 'regular'], ['2026-04-03', 'Good Friday', 'regular'], ['2026-04-04', 'Black Saturday', 'special'],
+  ['2026-04-09', 'Araw ng Kagitingan', 'regular'], ['2026-05-01', 'Labor Day', 'regular'], ['2026-05-27', 'Eid’l Adha', 'regular', true], ['2026-06-12', 'Independence Day', 'regular'],
+  ['2026-08-21', 'Ninoy Aquino Day', 'special'], ['2026-08-31', 'National Heroes Day', 'regular'], ['2026-11-01', 'All Saints’ Day', 'special'], ['2026-11-02', 'All Souls’ Day', 'special'],
+  ['2026-11-30', 'Bonifacio Day', 'regular'], ['2026-12-08', 'Feast of the Immaculate Conception', 'special'], ['2026-12-24', 'Christmas Eve', 'special'],
+  ['2026-12-25', 'Christmas Day', 'regular'], ['2026-12-30', 'Rizal Day', 'regular'], ['2026-12-31', 'Last Day of the Year', 'special'],
+  ['2027-01-01', 'New Year’s Day', 'regular', true], ['2027-02-06', 'Chinese New Year', 'special', true], ['2027-02-25', 'EDSA People Power Revolution Anniversary', 'working', true],
+  ['2027-03-10', 'Eid’l Fitr', 'regular', true], ['2027-03-25', 'Maundy Thursday', 'regular', true], ['2027-03-26', 'Good Friday', 'regular', true], ['2027-03-27', 'Black Saturday', 'special', true],
+  ['2027-04-09', 'Araw ng Kagitingan', 'regular', true], ['2027-05-01', 'Labor Day', 'regular', true], ['2027-05-17', 'Eid’l Adha', 'regular', true], ['2027-06-12', 'Independence Day', 'regular', true],
+  ['2027-08-21', 'Ninoy Aquino Day', 'special', true], ['2027-08-30', 'National Heroes Day', 'regular', true], ['2027-11-01', 'All Saints’ Day', 'special', true], ['2027-11-02', 'All Souls’ Day', 'special', true],
+  ['2027-11-30', 'Bonifacio Day', 'regular', true], ['2027-12-08', 'Feast of the Immaculate Conception', 'special', true], ['2027-12-24', 'Christmas Eve', 'special', true],
+  ['2027-12-25', 'Christmas Day', 'regular', true], ['2027-12-30', 'Rizal Day', 'regular', true], ['2027-12-31', 'Last Day of the Year', 'special', true],
+].map(([d, name, type, tentative]) => ({ date: new Date(d + 'T00:00'), key: d, name, type, tentative: !!tentative }));
+// Australian public holidays: the clients are in Australia, so these are days they are likely closed.
+// National days plus the main state days for VIC, NSW, QLD, ACT, TAS, SA and NT. 2027 is expected dates.
+const AU_HOLIDAYS = [
+  ['2026-01-01', 'New Year’s Day', 'National'], ['2026-01-26', 'Australia Day', 'National'], ['2026-03-09', 'Labour Day / Canberra Day / Eight Hours Day', 'VIC, ACT, TAS'],
+  ['2026-04-03', 'Good Friday', 'National'], ['2026-04-04', 'Easter Saturday', 'Most states'], ['2026-04-06', 'Easter Monday', 'National'], ['2026-04-25', 'Anzac Day', 'National'],
+  ['2026-05-04', 'Labour Day / May Day', 'QLD, NT'], ['2026-06-08', 'King’s Birthday', 'Most states (not QLD, WA)'], ['2026-10-05', 'Labour Day / King’s Birthday', 'NSW, ACT, SA / QLD'],
+  ['2026-11-03', 'Melbourne Cup', 'VIC (Melbourne)'], ['2026-12-25', 'Christmas Day', 'National'], ['2026-12-26', 'Boxing Day', 'National'], ['2026-12-28', 'Boxing Day (additional day)', 'Most states'],
+  ['2027-01-01', 'New Year’s Day', 'National', true], ['2027-01-26', 'Australia Day', 'National', true], ['2027-03-08', 'Labour Day / Canberra Day / Eight Hours Day', 'VIC, ACT, TAS', true],
+  ['2027-03-26', 'Good Friday', 'National', true], ['2027-03-27', 'Easter Saturday', 'Most states', true], ['2027-03-29', 'Easter Monday', 'National', true], ['2027-04-25', 'Anzac Day', 'National', true],
+  ['2027-05-03', 'Labour Day / May Day', 'QLD, NT', true], ['2027-06-14', 'King’s Birthday', 'Most states (not QLD, WA)', true], ['2027-10-04', 'Labour Day / King’s Birthday', 'NSW, ACT, SA / QLD', true],
+  ['2027-11-02', 'Melbourne Cup', 'VIC (Melbourne)', true], ['2027-12-25', 'Christmas Day', 'National', true], ['2027-12-27', 'Christmas Day (additional day)', 'Most states', true], ['2027-12-28', 'Boxing Day (additional day)', 'Most states', true],
+].map(([d, name, region, tentative]) => ({ date: new Date(d + 'T00:00'), key: d, name, region, type: 'au', tentative: !!tentative }));
+const auOn = d => AU_HOLIDAYS.find(h => h.key === ymd(d));
+const upcomingAU = (n = 8) => AU_HOLIDAYS.filter(h => h.date >= new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())).slice(0, n);
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const holidayOn = d => HOLIDAYS.find(h => h.key === ymd(d));
+const isDayOff = d => { const h = holidayOn(d); return d.getDay() === 0 || d.getDay() === 6 || (h && h.type !== 'working'); };
+const nextWorkday = d => { const x = new Date(d); while (isDayOff(x)) x.setDate(x.getDate() + 1); return x; };
+const upcomingHolidays = (n = 8) => HOLIDAYS.filter(h => h.type !== 'working' && h.date >= new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())).slice(0, n);
+const longWeekend = h => { const w = h.date.getDay(); if (w === 1 || w === 5) return true; const prev = new Date(h.date); prev.setDate(prev.getDate() - 1); const next = new Date(h.date); next.setDate(next.getDate() + 1); return (w === 4 && holidayOn(next)?.type !== 'working' && !!holidayOn(next)) || (w === 2 && !!holidayOn(prev) && holidayOn(prev).type !== 'working'); };
+
+// Tasks. "issue" links a task to a Needs attention item on that client.
+const PRI = { high: 'High', normal: 'Normal', low: 'Low' };
+const TASK_ST = { todo: 'To do', doing: 'In progress', done: 'Done' };
+const TASKS = [
+  ['Pause Google Ads until the site is back up', 'TasTow', 6, 0, 'high', 'doing', 'ads-down', 'Site returns HTTP 500. Turn the campaigns back on once Arnold confirms it is up.'],
+  ['Remove the noindex tag and resubmit the sitemap', 'Saltvu Builders', 5, 1, 'high', 'todo', 'noindex', ''],
+  ['Fix contact form email delivery', 'Monarc Developments', 4, -1, 'high', 'todo', 'form', 'Test enquiries are not arriving. Check SMTP settings.'],
+  ['Get approval and renew the domain', 'Apex Aesthetics', 3, 2, 'high', 'todo', 'domain', ''],
+  ['Contract review meeting', 'Carindale Medical', 3, 5, 'normal', 'todo', 'renewal', 'Bring the last 6 months of results.'],
+  ['Schedule two weeks of posts', 'MW Homes', 8, 1, 'normal', 'todo', 'quiet', ''],
+  ['Write 4 blog posts for this month', 'Custom 44', 7, 6, 'normal', 'doing', null, 'Topics agreed with Jordan on the last call.'],
+  ['Update the monthly report template', null, 3, 4, 'low', 'todo', null, 'Add Search Console and tracking-code sections.'],
+  ['Set up the monthly report for Custom 44', 'Custom 44', 3, -4, 'normal', 'done', null, ''],
+].map(([title, client, to, days, pri, status, issue, notes], i) => ({ id: i + 1, title, siteId: client ? byName(client).id : null, to, by: 1, due: daysFrom(days), pri, status, issue, notes, created: daysAgo(2) }));
+{ const h = upcomingHolidays(1)[0], t = TASKS.find(x => x.title === 'Update the monthly report template'); if (h) t.due = new Date(+h.date + 17 * 36e5); }
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-const LABEL = { up: 'Up', down: 'Down', pending: 'Not checked yet', no_website: 'No website yet', paused: 'Paused' };
+const LABEL = { up: 'Up', down: 'Down', pending: 'Not checked yet', no_website: 'No website yet', paused: 'Paused', building: 'In development' };
 const SEO_LABEL = { not_reviewed: 'Not reviewed', needs_work: 'Needs work', in_progress: 'In progress', optimised: 'Optimised' };
-const ICON = { up: '✓', down: '✕', pending: '◷', no_website: '–', paused: '❚❚' };
-const ORDER = { down: 0, pending: 1, up: 2, paused: 3, no_website: 4 };
+const ICON = { up: '✓', down: '✕', pending: '◷', no_website: '–', paused: '❚❚', building: '⚒' };
+const ORDER = { down: 0, pending: 1, up: 2, building: 3, paused: 4, no_website: 5 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const host = u => u ? u.replace(/^https?:\/\//, '').replace(/\/$/, '') : null;
 const fmt = n => n == null ? '—' : n.toLocaleString('en-AU');
@@ -441,7 +589,7 @@ const monitored = () => sites.filter(s => s.active && s.url);
 // ---------------------------------------------------------------------------
 const SEV = { critical: 0, warning: 1, info: 2 };
 const SEV_LABEL = { critical: 'Urgent', warning: 'This week', info: 'When you can' };
-const HEALTH_LABEL = { red: 'Urgent', amber: 'Needs work this week', green: 'All good', gray: 'Paused' };
+const HEALTH_LABEL = { red: 'Urgent', amber: 'Needs work this week', green: 'All good', gray: 'Not monitored' };
 const HORDER = { red: 0, amber: 1, green: 2, gray: 3 };
 const daysTo = d => Math.floor((d - NOW) / DAY);
 const daysSince = d => Math.max(0, Math.floor((Date.now() - d) / DAY));
@@ -476,9 +624,9 @@ function issuesFor(s) {
     if (drop >= .25) add('warning', 'seo', 'traffic', `Clicks from Google down ${Math.round(drop * 100)}%`, `${fmt(d.clicks)} clicks in the last 28 days, down from ${fmt(d.clicksPrev)}.`);
     if (!d.sitemap) add('warning', 'seo', 'sitemap', 'Sitemap missing', '/sitemap.xml returns 404, so Google finds new pages slowly.');
     const tr = s.tracking;
-    if (!tr.ga4) add('warning', 'seo', 'ga4', 'Google Analytics is not installed', 'No GA4 tag found on the homepage, so traffic and enquiries are not being measured.');
+    if (tr.scanned && !tr.ga4) add('warning', 'seo', 'ga4', 'Google Analytics is not installed', 'No GA4 tag found on the homepage, so traffic and enquiries are not being measured.');
     else if (tr.ga4Count > 1) add('warning', 'seo', 'ga4-dupe', 'Google Analytics is installed twice', `${tr.ga4} loads ${tr.ga4Count} times, so every visit is counted double.`);
-    if (!tr.gsc) add('warning', 'seo', 'gsc', 'Search Console is not verified', 'We cannot see search data or indexing errors for this site.');
+    if (tr.scanned && !tr.gsc) add('warning', 'seo', 'gsc', 'Search Console is not verified', 'We cannot see search data or indexing errors for this site.');
     if (d.metaMissing >= 8) add('info', 'seo', 'meta', `${d.metaMissing} pages have no meta description`, 'Google writes its own snippet for these pages.');
   }
   if (has('ads')) {
@@ -487,7 +635,7 @@ function issuesFor(s) {
     if (a.disapproved) add('warning', 'ads', 'disapproved', `${a.disapproved} ad${a.disapproved > 1 ? 's' : ''} disapproved`, 'Fix and resubmit in Google Ads.');
     if (pace >= 1.15) add('warning', 'ads', 'pace', `Overspending: ${Math.round(pace * 100)}% of planned pace`, `${money(a.spent)} spent of a ${money(a.budget)} monthly budget on day ${DOM} of ${DIM}.`);
   }
-  if (has('social')) {
+  if (has('social') && !s.isNew) {
     const d = s.socialData;
     if (d.lastPost >= 14) add('warning', 'social', 'quiet', `No post in ${d.lastPost} days`, 'The page looks inactive to anyone who checks it.', daysAgo(d.lastPost - 7));
     else if (d.posts < Math.floor(d.plan * DOM / DIM * 0.8)) add('info', 'social', 'behind', `Behind plan: ${d.posts} of ${d.plan} posts this month`, 'Schedule the rest of the month.');
@@ -520,6 +668,7 @@ const issueRow = (i, withClient = true) => `
     <div class="it"><div>${withClient ? `<b>${esc(i.s.name)}</b> <span class="cn">·</span> ` : ''}<span class="tt">${esc(i.title)}</span></div><div class="sub" title="${esc(i.detail)}">${esc(i.detail)}</div></div>
     <span class="tp"><span class="svc svc-${i.team}">${TEAMS[i.team]}</span></span>
     ${av(i.owner)}
+    <span class="ta">${(tk => tk ? `<a class="task-chip" href="#tasks" onclick="event.stopPropagation()" title="${esc(tk.title)} · due ${dueText(tk)}">✓ Task · ${esc(member(tk.to).name.split(' ')[0])}</a>` : `<button class="iconbtn" onclick="event.stopPropagation();openTaskForm(${i.s.id},'${i.key}')" title="Assign this to someone">＋ Task</button>`)(taskFor(i))}</span>
     <span class="age" title="Open since ${date(i.since)}">${span(i.since)}</span>
   </div>`;
 
@@ -548,7 +697,7 @@ function checkHistory(s) {
     const when = new Date(+NOW - (i * 30 + 2) * 60000);
     let up = rr() > 0.004;
     if (s.status === 'down' && when > s.down_since) up = false;
-    if (s.status === 'pending' || !s.url) break;
+    if (s.status === 'pending' || s.status === 'building' || !s.url) break;
     out.push({ when, up, code: up ? 200 : (s.code ?? null), ms: up ? Math.round(s.base * (0.75 + rr() * 0.55) * (1 + 0.25 * Math.sin(i / 8))) : null, error: up ? '' : (s.error || 'HTTP 503 Service Unavailable') });
   }
   return (s._h = out);
@@ -600,7 +749,11 @@ function viewDashboard(params) {
   const renew = sites.filter(s => daysTo(s.account.renewal) <= 30);
   const urgent = allIssues().filter(i => i.sev === 'critical').length;
   const my = viewer && !seesAll(member(viewer)) && !showAll;
+  const nh = upcomingHolidays(1);
   return `
+  ${(() => { const when = h => { const n = Math.round((h.date - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / DAY); return `${h.date.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })} · ${n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`}`; };
+      const ph = nh[0], au = upcomingAU(1)[0];
+      return ph || au ? `<a class="holiday-strip" href="#calendar">${ph ? `<span class="htype htype-${ph.type}">PH</span><span><b>${esc(ph.name)}</b> <span class="sub">${when(ph)}</span></span>` : ''}${au ? `<span class="htype htype-au" style="margin-left:14px">AU</span><span><b>${esc(au.name)}</b> <span class="sub">${when(au)}${au.region === 'National' ? '' : ' · ' + esc(au.region)}</span></span>` : ''}<span class="go">Holiday calendar →</span></a>` : ''; })()}
   ${attentionCard()}
   ${sitesList(params, 'dashboard', my ? 'My clients' : 'All client websites', my ? `Clients where ${esc(member(viewer).name)} is on the team. Problems first.` : 'Problems first. Click a row to open the client.')}
   <details class="overview" id="overview" ${overviewOpen ? 'open' : ''} ontoggle="overviewOpen = this.open">
@@ -650,7 +803,7 @@ let overviewOpen = false;
 function viewSites(params) {
   return `
   <div class="crumbs">Sites › List</div>
-  <div class="page-head"><h1>Sites</h1><div class="actions"><button class="btn" onclick="toast('Add site','Admins get a form here: name, URL, monitoring, SEO status and notes. Contact and fees are filled in by Dean, Martey or Arnold.')">Add site</button></div></div>
+  <div class="page-head"><h1>Sites</h1><div class="actions"><button class="btn" onclick="openSiteForm()">＋ Add website or project</button></div></div>
   ${sitesList(params, 'sites')}`;
 }
 
@@ -718,6 +871,269 @@ function spark(h) {
     <div class="sub" style="display:flex;justify-content:space-between"><span>7 days ago</span><span>${slowY > 0 ? '<span class="c-warn">- - slow (3,000 ms)</span>' : ''}</span><span>now</span></div>`;
 }
 
+// ---------------------------------------------------------------------------
+// Tasks and the "New" forms. Demo only: nothing is saved.
+// ---------------------------------------------------------------------------
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dueDays = t => Math.round((startOfDay(t.due) - startOfDay(new Date())) / DAY);
+const dueText = t => { const d = dueDays(t); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d === -1 ? 'yesterday' : date(t.due); };
+const taskFor = i => TASKS.find(t => t.siteId === i.s.id && t.issue === i.key && t.status !== 'done');
+let taskFilter = 'open', taskWho = 0;
+
+function dueCell(t) {
+  const d = dueDays(t);
+  if (t.status === 'done') return `<span class="sub">${date(t.due)}</span>`;
+  const h = holidayOn(t.due), flag = h && h.type !== 'working' ? `<div class="hol-flag" title="${HOL_TYPE[h.type]}">★ PH holiday: ${esc(h.name)}</div>` : '';
+  const a = auOn(t.due), aflag = a ? `<div class="hol-flag au" title="${esc(a.region)}">AU holiday: ${esc(a.name)}${a.region === 'National' ? '' : ' (' + esc(a.region) + ')'}</div>` : '';
+  return dueMain(t, d) + flag + aflag;
+}
+function dueMain(t, d) {
+  if (d < 0) return `<span class="c-down"><b>${-d} day${d < -1 ? 's' : ''} overdue</b></span>`;
+  if (d === 0) return '<b class="c-warn">Today</b>';
+  if (d === 1) return 'Tomorrow';
+  return t.due.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const sortTasks = list => [...list].sort((a, b) => (a.status === 'done') - (b.status === 'done') || a.due - b.due || ['high', 'normal', 'low'].indexOf(a.pri) - ['high', 'normal', 'low'].indexOf(b.pri));
+function taskTable(list, withClient = true) {
+  return `<div class="table-wrap"><table><thead><tr><th style="width:36px"></th><th>Task</th>${withClient ? '<th>Client</th>' : ''}<th>Assigned to</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+  ${sortTasks(list).map(t => { const s = sites.find(x => x.id === t.siteId), u = member(t.to); return `<tr class="${t.status === 'done' ? 'done' : ''}">
+    <td><input type="checkbox" ${t.status === 'done' ? 'checked' : ''} onchange="setTaskStatus(${t.id}, this.checked ? 'done' : 'todo')" title="Mark as done"></td>
+    <td class="wrap"><b>${esc(t.title)}</b>${t.issue ? '<div class="from-issue">⚑ From Needs attention</div>' : ''}${t.notes ? `<div class="sub">${esc(t.notes)}</div>` : ''}</td>
+    ${withClient ? `<td>${s ? `<a class="ext" href="#site/${s.id}">${esc(s.name)}</a>` : '<span class="sub">Internal</span>'}</td>` : ''}
+    <td><div class="who">${av(u.id)} ${esc(u.name)}</div></td>
+    <td>${dueCell(t)}</td>
+    <td><span class="pri pri-${t.pri}">${PRI[t.pri]}</span></td>
+    <td><select class="st-sel" onchange="setTaskStatus(${t.id}, this.value)">${Object.entries(TASK_ST).map(([k, l]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+  </tr>`; }).join('')}</tbody></table></div>`;
+}
+function setTaskStatus(id, v) {
+  const t = TASKS.find(x => x.id === id); t.status = v;
+  if (v === 'done') toast('Task done', `${t.title}. ${member(t.by).name} gets a note that it is finished.`);
+  render();
+}
+
+function viewTasks() {
+  const open = TASKS.filter(t => t.status !== 'done'), done = TASKS.filter(t => t.status === 'done');
+  const list = (taskFilter === 'open' ? open : done).filter(t => !taskWho || t.to === taskWho);
+  const overdue = open.filter(t => dueDays(t) < 0).length, today = open.filter(t => dueDays(t) === 0).length;
+  return `
+  <div class="crumbs">Tasks › List</div>
+  <div class="page-head"><h1>Tasks</h1><div class="actions"><button class="btn" onclick="openTaskForm()">＋ New task</button></div></div>
+  <div class="card list-card">
+    <div class="toolbar">
+      <button class="fchip ${taskFilter === 'open' ? 'on' : ''}" onclick="taskFilter='open';render()">Open<b>${open.length}</b></button>
+      <button class="fchip ${taskFilter === 'done' ? 'on' : ''}" onclick="taskFilter='done';render()">Done<b>${done.length}</b></button>
+      <select onchange="taskWho=+this.value;render()"><option value="0">Anyone</option>${TEAM.map(u => `<option value="${u.id}" ${taskWho === u.id ? 'selected' : ''}>${esc(u.name)} (${open.filter(t => t.to === u.id).length} open)</option>`).join('')}</select>
+      <span class="count">${overdue ? `<span class="c-down">${overdue} overdue</span> · ` : ''}${today ? `<span class="c-warn">${today} due today</span> · ` : ''}${list.length} task${list.length === 1 ? '' : 's'}</span>
+    </div>
+    ${list.length ? taskTable(list) : '<div class="card-body sub">No tasks here.</div>'}
+  </div>
+  <p class="sub">Whoever is assigned gets an email straight away. Tasks made from a Needs attention item show on that item until they are done.</p>`;
+}
+
+let calMonth = new Date(NOW.getFullYear(), NOW.getMonth(), 1);
+const CAL_KINDS = { ph: 'PH holidays', au: 'AU holidays', task: 'Tasks due', renew: 'Contract renewals', launch: 'Launches', ssl: 'SSL and domain expiry' };
+let calShow = { ph: true, au: true, task: true, renew: true, launch: true, ssl: true };
+function calMove(n) { calMonth = n === 0 ? new Date(NOW.getFullYear(), NOW.getMonth(), 1) : new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1); render(); }
+function eventsOn(d) {
+  const k = ymd(d), out = [];
+  if (calShow.task) TASKS.filter(t => t.status !== 'done' && ymd(t.due) === k).forEach(t => out.push(`<a class="ev ev-task ${dueDays(t) < 0 ? 'late' : ''}" href="#tasks" title="${esc(t.title)} · ${esc(member(t.to).name)}">${initials(member(t.to).name)} · ${esc(t.title)}</a>`));
+  sites.forEach(s => {
+    if (calShow.renew && s.account && ymd(s.account.renewal) === k) out.push(`<a class="ev ev-renew" href="#site/${s.id}" title="Contract renews: ${esc(s.name)}">↻ ${esc(s.name)}</a>`);
+    if (calShow.launch && s.launch && ymd(s.launch) === k) out.push(`<a class="ev ev-launch" href="#site/${s.id}" title="Planned launch: ${esc(s.name)}">🚀 ${esc(s.name)}</a>`);
+    if (calShow.ssl && s.ssl && ymd(s.ssl) === k) out.push(`<a class="ev ev-ssl" href="#site/${s.id}" title="SSL expires: ${esc(s.name)}">🔒 ${esc(s.name)}</a>`);
+    if (calShow.ssl && s.url && s.web && ymd(s.web.domain) === k) out.push(`<a class="ev ev-ssl" href="#site/${s.id}" title="Domain expires: ${esc(s.name)}">◍ ${esc(s.name)}</a>`);
+  });
+  return out;
+}
+function viewCalendar() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const start = new Date(y, m, 1); start.setDate(1 - ((start.getDay() + 6) % 7));
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    if (i === 35 && d.getMonth() !== m) break;
+    const h = calShow.ph ? holidayOn(d) : null, a = calShow.au ? auOn(d) : null, ev = eventsOn(d), we = d.getDay() === 0 || d.getDay() === 6;
+    cells.push(`<div class="day ${d.getMonth() !== m ? 'out' : ''} ${we ? 'we' : ''} ${h ? 'hol-' + h.type : a ? 'hol-au' : ''} ${ymd(d) === ymd(NOW) ? 'today' : ''}">
+      <span class="dn">${d.getDate()}</span>
+      ${h ? `<span class="hol" title="Philippines · ${HOL_TYPE[h.type]}${h.tentative ? ' · expected date' : ''}">PH · ${esc(h.name)}${h.tentative ? ' *' : ''}</span>` : ''}
+      ${a ? `<span class="hol-au-l" title="Australia · ${esc(a.region)}${a.tentative ? ' · expected date' : ''}">AU · ${esc(a.name)}${a.region === 'National' ? '' : ' (' + esc(a.region.replace('Most states', 'most states')) + ')'}${a.tentative ? ' *' : ''}</span>` : ''}
+      ${ev.slice(0, 3).join('')}${ev.length > 3 ? `<span class="ev-more">+${ev.length - 3} more</span>` : ''}</div>`);
+  }
+  const monthHols = HOLIDAYS.filter(h => h.date.getFullYear() === y && h.date.getMonth() === m);
+  const up = upcomingHolidays(8);
+  const dbox = d => `<div class="dbox"><span>${d.toLocaleDateString('en-AU', { month: 'short' })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-AU', { weekday: 'short' })}</span></div>`;
+  return `
+  <div class="crumbs">Calendar</div>
+  <div class="page-head"><h1>Calendar</h1><div class="actions"><button class="btn gray" onclick="calMove(0)">Today</button></div></div>
+  <div class="cal-layout">
+    <div class="card">
+      <div class="card-head" style="align-items:center">
+        <div class="cal-nav"><button class="iconbtn" onclick="calMove(-1)" aria-label="Previous month">‹</button><h2>${calMonth.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })}</h2><button class="iconbtn" onclick="calMove(1)" aria-label="Next month">›</button></div>
+        <div class="chips">${Object.entries(CAL_KINDS).map(([k, l]) => `<button class="fchip ${calShow[k] ? 'on' : ''}" onclick="calShow.${k}=!calShow.${k};render()">${l}</button>`).join('')}</div>
+      </div>
+      <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="dow">${d}</div>`).join('')}${cells.join('')}</div>
+      <div class="card-body sub" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border)">
+        <span class="htype htype-regular">Regular holiday</span><span class="htype htype-special">Special non-working day</span><span class="htype htype-working">Special working day</span><span class="htype htype-au">Australian public holiday</span>
+        <span>* Expected date, waiting for the official proclamation.</span>
+
+      </div>
+    </div>
+    <div class="side">
+      <div class="card"><div class="card-head"><div><h2>Upcoming Philippine holidays</h2><p>The team’s days off (Manila time).</p></div></div><div class="card-body" style="padding-top:6px;padding-bottom:6px"><ul class="hol-list">
+        ${up.map(h => { const n = Math.round((h.date - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / DAY); const due = TASKS.filter(t => t.status !== 'done' && ymd(t.due) === h.key).length; return `<li>${dbox(h.date)}<div><b>${esc(h.name)}${h.tentative ? ' *' : ''}</b><div><span class="htype htype-${h.type}">${HOL_TYPE[h.type]}</span></div>
+          <div class="sub">${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}${longWeekend(h) ? ' · long weekend' : ''}${due ? ` · <span class="c-warn">${due} task${due > 1 ? 's' : ''} due</span>` : ''}</div></div></li>`; }).join('')}
+      </ul></div></div>
+      <div class="card"><div class="card-head"><div><h2>Upcoming Australian holidays</h2><p>Clients are likely closed. State days show the states.</p></div></div><div class="card-body" style="padding-top:6px;padding-bottom:6px"><ul class="hol-list">
+        ${upcomingAU(6).map(h => { const n = Math.round((h.date - new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())) / DAY); return `<li>${dbox(h.date)}<div><b>${esc(h.name)}${h.tentative ? ' *' : ''}</b><div><span class="htype htype-au">${esc(h.region)}</span></div>
+          <div class="sub">${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}</div></div></li>`; }).join('')}
+      </ul></div></div>
+      <div class="card"><div class="card-body sub">
+        <b style="color:var(--text)">How holidays are used</b><br>The team works on Philippine time, so new tasks default to the next Philippine working day and a task due on a holiday in either country is flagged. Australian holidays are when clients are likely closed: avoid launches and calls. Uptime alerts and the daily summary still go out on holidays. Admins update both lists each year from the official proclamation and the state government sites.
+      </div></div>
+    </div>
+  </div>`;
+}
+
+function openModal(title, body, saveLabel, onSave) {
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-bg" onmousedown="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="modal-head"><h2>${title}</h2><button class="x" onclick="closeModal()" aria-label="Close">✕</button></div>
+    <div class="modal-body">${body}</div>
+    <div class="modal-foot"><button class="btn gray" onclick="closeModal()">Cancel</button><button class="btn" onclick="${onSave}">${saveLabel}</button></div></div></div>`;
+  const first = document.querySelector('.modal input:not([type=checkbox]), .modal select'); if (first) first.focus();
+  document.querySelector('.modal').addEventListener('input', e => { const f = e.target.closest('.field'); if (f) { f.classList.remove('bad'); f.querySelector('.err')?.remove(); } });
+}
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+function fieldErr(id, msg) {
+  const el = document.getElementById(id), f = el.closest('.field');
+  f.classList.add('bad'); f.querySelector('.err')?.remove();
+  f.insertAdjacentHTML('beforeend', `<div class="err">${esc(msg)}</div>`);
+  if (el.focus) el.focus();
+  return false;
+}
+function toggleNew(e) { e.stopPropagation(); document.getElementById('newMenu').classList.toggle('open'); }
+function closeNew() { document.getElementById('newMenu').classList.remove('open'); }
+document.addEventListener('click', closeNew);
+
+function openTaskForm(siteId = 0, key = '') {
+  closeNew();
+  const s = sites.find(x => x.id === siteId), i = s && key ? issuesFor(s).find(x => x.key === key) : null;
+  const to = i ? i.owner : s ? s.owners.am : 3;
+  openModal('New task', `<div class="form-grid">
+    ${i ? `<div class="field full linked">⚑ From Needs attention: <b>${esc(i.s.name)}</b> · ${esc(i.title)}. The task shows on that item until it is done.</div>` : ''}
+    <div class="field full"><label for="tTitle">Task</label><input id="tTitle" value="${esc(i ? i.title : '')}" placeholder="What needs doing?"></div>
+    <div class="field"><label for="tSite">Client</label><select id="tSite"><option value="0">No client (internal)</option>${[...sites].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${x.id}" ${x.id === siteId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="tTo">Assign to</label><select id="tTo">${TEAM.map(u => `<option value="${u.id}" ${u.id === to ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('')}</select></div>
+    <div class="field"><label for="tDue">Due</label><input id="tDue" type="date" value="${isoDate(nextWorkday(daysFrom(i && i.sev === 'critical' ? 1 : 3)))}" oninput="dueHint()"><div class="hint" id="tDueHint">Skips weekends and Philippine holidays.</div></div>
+    <div class="field"><label for="tPri">Priority</label><select id="tPri">${Object.entries(PRI).map(([k, l]) => `<option value="${k}" ${k === (i && i.sev === 'critical' ? 'high' : 'normal') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="field full"><label for="tNotes">Notes</label><textarea id="tNotes" rows="3" placeholder="Anything they need to know">${esc(i ? i.detail : '')}</textarea></div>
+    <label class="field full check"><input type="checkbox" id="tMail" checked> Email them now</label>
+  </div>`, 'Assign task', `saveTask('${key}')`);
+}
+function dueHint() {
+  const v = document.getElementById('tDue').value, el = document.getElementById('tDueHint'); if (!v) return;
+  const d = new Date(v + 'T09:00'), h = holidayOn(d);
+  if (h && h.type !== 'working') el.innerHTML = `<span class="c-warn">★ ${esc(h.name)} is a ${HOL_TYPE[h.type].toLowerCase()} in the Philippines.</span> <button type="button" class="linkbtn" onclick="document.getElementById('tDue').value='${isoDate(nextWorkday(d))}';dueHint()">Use ${nextWorkday(d).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}</button>`;
+  else if (d.getDay() === 0 || d.getDay() === 6) el.innerHTML = '<span class="c-warn">That is a weekend.</span>';
+  else el.textContent = h ? `${h.name} is a special working day.` : 'Skips weekends and Philippine holidays.';
+  const a = auOn(d); if (a) el.insertAdjacentHTML('beforeend', `<div style="color:#1d4ed8">${esc(a.name)} in Australia (${esc(a.region)}): the client may be closed.</div>`);
+}
+function saveTask(key) {
+  const v = id => document.getElementById(id).value.trim();
+  if (!v('tTitle')) return fieldErr('tTitle', 'Say what needs doing.');
+  if (!v('tDue')) return fieldErr('tDue', 'Pick a due date.');
+  const siteId = +v('tSite') || null, u = member(+v('tTo'));
+  const t = { id: Math.max(0, ...TASKS.map(x => x.id)) + 1, title: v('tTitle'), siteId, to: u.id, by: 1, due: new Date(v('tDue') + 'T17:00'), pri: v('tPri'), status: 'todo', issue: siteId && key ? key : null, notes: v('tNotes'), created: new Date() };
+  TASKS.push(t); closeModal();
+  toast(`Task assigned to ${u.name}`, `Due ${dueText(t)}. ${u.name.split(' ')[0]} gets an email and sees it in Tasks. Demo only: not saved.`);
+  render();
+}
+
+const FEE_DEFAULT = { design: 150, seo: 900, ads: 600, social: 500 };
+function openSiteForm() {
+  closeNew();
+  const opts = (team, cur) => TEAM.filter(u => team.includes(u.team)).map(u => `<option value="${u.id}" ${u.id === cur ? 'selected' : ''}>${esc(u.name)} · ${JOB[u.team]}</option>`).join('');
+  openModal('New website or project', `<div class="form-grid">
+    <div class="field full"><label for="nName">Client or project name</label><input id="nName" placeholder="e.g. Bayside Plumbing"></div>
+    <div class="field full"><label>Stage</label><div class="seg" id="nStage">
+      <button type="button" class="on" data-v="live" onclick="setStage(this)">Live website<span>Start uptime and SSL checks now</span></button>
+      <button type="button" data-v="dev" onclick="setStage(this)">In development<span>New build. Checks start at launch</span></button>
+      <button type="button" data-v="none" onclick="setStage(this)">No website yet<span>Other services only</span></button></div></div>
+    <div class="field"><label for="nUrl">Website address</label><input id="nUrl" placeholder="https://example.com.au"><div class="hint" id="nUrlHint">For a new build, use the address it will launch on.</div></div>
+    <div class="field" id="nLaunchF" hidden><label for="nLaunch">Planned launch</label><input id="nLaunch" type="date" value="${isoDate(daysFrom(45))}"></div>
+    <div class="field full"><label>Services and monthly fees</label><div class="svc-fees" id="nSvc" tabindex="-1">${SVC_KEYS.map(k => `
+      <label class="svc-fee"><input type="checkbox" data-k="${k}" ${k === 'design' ? 'checked' : ''}><span class="svc svc-${k}"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label}</span>
+        <span class="money-in">$<input type="number" id="fee-${k}" value="${FEE_DEFAULT[k]}" min="0" step="50" onclick="event.preventDefault();this.focus()">/mo</span></label>`).join('')}</div></div>
+    <div class="field"><label for="nAm">Client manager</label><select id="nAm">${opts(['am', 'director', 'pm'], byTeam('am')[0].id)}</select></div>
+    <div class="field"><label for="nWeb">Website admin</label><select id="nWeb">${opts(['design', 'director', 'pm'], byTeam('design')[0].id)}</select></div>
+    <div class="field"><label for="nContact">Client contact</label><input id="nContact" placeholder="Name"></div>
+    <div class="field"><label for="nPhone">Phone</label><input id="nPhone" placeholder="04xx xxx xxx"></div>
+    <div class="field"><label for="nEmail">Email</label><input id="nEmail" type="email" placeholder="name@business.com.au"></div>
+    <div class="field"><label for="nRenew">Contract renews</label><input id="nRenew" type="date" value="${isoDate(daysFrom(365))}"></div>
+    <div class="field full"><label for="nNotes">Notes</label><textarea id="nNotes" rows="2" placeholder="Hosting, logins location, anything the team should know"></textarea></div>
+    <label class="field full check"><input type="checkbox" id="nTasks" checked> Create onboarding tasks <span class="sub">(kick-off call, backups, tracking set-up, ad and social access, launch checklist)</span></label>
+  </div>`, 'Add client', 'saveSite()');
+}
+function setStage(btn) {
+  btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  const v = btn.dataset.v, url = document.getElementById('nUrl');
+  url.disabled = v === 'none'; if (v === 'none') url.value = '';
+  document.getElementById('nLaunchF').hidden = v !== 'dev';
+  document.getElementById('nUrlHint').textContent = v === 'dev' ? 'The address it will launch on.' : v === 'none' ? 'Add it later when there is one.' : 'Checked every 5 minutes from now on.';
+}
+function saveSite() {
+  const v = id => document.getElementById(id).value.trim();
+  document.querySelectorAll('.modal .field.bad').forEach(f => { f.classList.remove('bad'); f.querySelector('.err')?.remove(); });
+  const stage = document.querySelector('#nStage .on').dataset.v, name = v('nName');
+  let url = v('nUrl');
+  if (!name) return fieldErr('nName', 'Enter the client or project name.');
+  if (sites.some(x => x.name.toLowerCase() === name.toLowerCase())) return fieldErr('nName', 'There is already a client with this name.');
+  if (stage !== 'none') {
+    if (!url) return fieldErr('nUrl', 'Enter the website address.');
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (!/^https?:\/\/[^\s/]+\.[^\s/]+/.test(url)) return fieldErr('nUrl', 'That does not look like a website address.');
+  } else url = null;
+  const services = [...document.querySelectorAll('#nSvc input[type=checkbox]:checked')].map(c => c.dataset.k);
+  if (!services.length) return fieldErr('nSvc', 'Pick at least one service.');
+  const s = {
+    id: Math.max(...sites.map(x => x.id)) + 1, name, url, active: stage !== 'dev', isNew: true,
+    status: stage === 'live' ? 'pending' : stage === 'dev' ? 'building' : 'no_website',
+    base: 800, last_ms: null, code: null, checked: null, error: null, down_since: null, failures: 0, ssl: null, issuer: null,
+    seo: 'not_reviewed', contact: v('nContact') || null, phone: v('nPhone') || null, email: v('nEmail') || null, notes: v('nNotes'), uptime: null, services,
+    launch: stage === 'dev' && v('nLaunch') ? new Date(v('nLaunch') + 'T09:00') : null,
+    owners: { am: +v('nAm'), design: +v('nWeb'), seo: byTeam('seo')[0].id, ads: byTeam('ads')[0].id, social: byTeam('social')[0].id },
+    fees: Object.fromEntries(SVC_KEYS.map(k => [k, +document.getElementById('fee-' + k).value || 0])),
+    seoData: { clicks: 0, clicksPrev: 0, impressions: 0, pos: 0, posPrev: 0, top10: 0, indexable: true, sitemap: true, metaMissing: 0 },
+    adsData: { budget: 1000, spent: 0, conv: 0, convPrev: 0, tag: true, disapproved: 0 },
+    socialData: { lastPost: 0, plan: 12, posts: 0, followers: 0, followersDelta: 0 },
+    web: { plugins: 0, core: true, backup: 0, form: true, domain: daysFrom(365), hosting: daysFrom(365) },
+    account: { lastContact: new Date(), renewal: v('nRenew') ? new Date(v('nRenew') + 'T09:00') : daysFrom(365), reportSent: true, since: new Date() },
+    tracking: { ga4: null, ga4Count: 1, gtm: null, gsc: false, bing: false, pixel: null, scanned: null },
+  };
+  s._t = [{ when: new Date(), who: 1, type: 'note', text: stage === 'dev' ? 'Added as a new website project.' : 'Added as a new client.', private: false }];
+  sites.push(s);
+  let made = 0;
+  if (document.getElementById('nTasks').checked) {
+    const T = (title, to, days, pri = 'normal') => { TASKS.push({ id: Math.max(0, ...TASKS.map(x => x.id)) + 1, title, siteId: s.id, to, by: 1, due: daysFrom(days), pri, status: 'todo', issue: null, notes: 'Onboarding', created: new Date() }); made++; };
+    T('Kick-off call with the client', s.owners.am, 2, 'high');
+    if (url) T(stage === 'dev' ? 'Set up the staging site and backups' : 'Add to backups and check WordPress updates', s.owners.design, 3);
+    if (services.includes('seo')) T('Install GA4 and verify Search Console', s.owners.seo, 5);
+    if (services.includes('ads')) T('Get Google Ads access and install the conversion tag', s.owners.ads, 5);
+    if (services.includes('social')) T('Get social media logins and draft the content plan', s.owners.social, 7);
+    if (stage === 'dev') T('Launch checklist: SSL, redirects, sitemap, forms, tracking', s.owners.design, s.launch ? Math.max(1, Math.round((s.launch - NOW) / DAY) - 3) : 30);
+  }
+  closeModal();
+  toast(`${name} added`, `${stage === 'live' ? 'First check runs within 5 minutes. ' : stage === 'dev' ? 'Checks start when it is marked as launched. ' : ''}${made ? made + ' onboarding tasks assigned. ' : ''}Demo only: not saved.`);
+  location.hash = 'site/' + s.id;
+}
+function launchSite(id) {
+  const s = sites.find(x => x.id === id);
+  Object.assign(s, { status: 'pending', active: true, launch: s.launch || new Date() });
+  toast(`${s.name} is live`, 'Uptime and SSL checks start now. Demo only: not saved.');
+  render();
+}
+
 function timelineOf(s) {
   if (s._t) return s._t;
   const t = [], o = s.owners, has = k => s.services.includes(k), add = (when, who, type, text) => t.push({ when, who, type, text });
@@ -743,6 +1159,7 @@ function addNote(id) {
 }
 
 function trackRows(s) {
+  if (!s.tracking.scanned) return '<li><span class="sub">First scan runs tonight: GA4, Tag Manager, Search Console, Bing and Meta Pixel are read from the homepage.</span></li>';
   const t = s.tracking, code = v => `<code class="tag">${esc(v)}</code>`;
   const row = (label, good, okText, badText, hint = '') => `<li><span>${label}${hint ? `<div class="sub">${hint}</div>` : ''}</span>${good ? `<span class="c-up">✓ ${okText}</span>` : `<span class="c-down">✕ ${badText}</span>`}</li>`;
   return [
@@ -780,7 +1197,7 @@ function viewSite(id, params) {
 
   const sd = s.seoData, dp = +(sd.posPrev - sd.pos).toFixed(1);
   const seoP = !has('seo') ? '' : `<div class="card">${head('seo', 'SEO', 'Google Search Console · last 28 days')}<div class="card-body">
-    <div class="metrics">
+    ${s.isNew ? '<p class="sub" style="margin:0 0 14px">No numbers yet. They appear once the account is connected.</p>' : ''}<div class="metrics" ${s.isNew ? 'hidden' : ''}>
       <div class="metric"><div class="ml">Clicks from Google</div><div class="mv">${fmt(sd.clicks)}</div>${trend(sd.clicks, sd.clicksPrev)}</div>
       <div class="metric"><div class="ml">Impressions</div><div class="mv">${fmt(sd.impressions)}</div></div>
       <div class="metric"><div class="ml">Average position</div><div class="mv">${sd.pos}</div><span class="${dp >= 0 ? 'trend-up' : 'trend-down'}">${dp >= 0 ? '▲' : '▼'} ${Math.abs(dp)} places</span></div>
@@ -792,7 +1209,7 @@ function viewSite(id, params) {
       <li><span>Meta descriptions</span>${sd.metaMissing ? `<span class="${sd.metaMissing >= 8 ? 'c-warn' : ''}">${sd.metaMissing} pages missing</span>` : '<span class="c-up">✓ All pages</span>'}</li>
       <li><span>Keywords in the top 10</span><b>${sd.top10}</b></li>
     </ul>
-    <div class="k" style="font-weight:600;font-size:13px;margin:18px 0 4px;display:flex;justify-content:space-between"><span>Tracking codes</span><span class="sub" style="font-weight:400">Read from the homepage ${ago(s.tracking.scanned)}</span></div>
+    <div class="k" style="font-weight:600;font-size:13px;margin:18px 0 4px;display:flex;justify-content:space-between"><span>Tracking codes</span><span class="sub" style="font-weight:400">${s.tracking.scanned ? 'Read from the homepage ' + ago(s.tracking.scanned) : 'Not scanned yet'}</span></div>
     <ul class="checks">${trackRows(s)}</ul></div></div>`;
 
   const a = s.adsData, exp = a.budget * DOM / DIM, pace = a.spent / exp;
@@ -800,7 +1217,7 @@ function viewSite(id, params) {
     <div><b>${money(a.spent)}</b> spent of a ${money(a.budget)} budget <span class="${pace >= 1.15 ? 'c-down' : pace <= .8 ? 'c-warn' : 'c-up'}">· ${Math.round(pace * 100)}% of planned pace</span></div>
     <div class="bar"><div class="fill" style="width:${Math.min(100, a.spent / a.budget * 100)}%;background:${pace >= 1.15 ? 'var(--down)' : '#ea580c'}"></div><div class="mark" style="left:${exp / a.budget * 100}%"></div></div>
     <div class="sub" style="margin-bottom:16px">Black line: where spend should be on day ${DOM} of ${DIM}.</div>
-    <div class="metrics">
+    ${s.isNew ? '<p class="sub" style="margin:0 0 14px">No numbers yet. They appear once the account is connected.</p>' : ''}<div class="metrics" ${s.isNew ? 'hidden' : ''}>
       <div class="metric"><div class="ml">Conversions</div><div class="mv">${a.conv}</div>${trend(a.conv, a.convPrev, ' vs last month')}</div>
       <div class="metric"><div class="ml">Cost per conversion</div><div class="mv">${a.conv ? money(a.spent / a.conv) : '—'}</div></div>
       <div class="metric"><div class="ml">Disapproved ads</div><div class="mv ${a.disapproved ? 'c-warn' : ''}">${a.disapproved}</div></div>
@@ -811,7 +1228,7 @@ function viewSite(id, params) {
 
   const so = s.socialData;
   const socP = !has('social') ? '' : `<div class="card">${head('social', 'Socials', 'Meta · Facebook + Instagram')}<div class="card-body">
-    <div class="metrics">
+    ${s.isNew ? '<p class="sub" style="margin:0 0 14px">No numbers yet. They appear once the account is connected.</p>' : ''}<div class="metrics" ${s.isNew ? 'hidden' : ''}>
       <div class="metric"><div class="ml">Last post</div><div class="mv ${so.lastPost >= 14 ? 'c-down' : ''}">${so.lastPost ? so.lastPost + ' days ago' : 'Today'}</div></div>
       <div class="metric"><div class="ml">Followers</div><div class="mv">${fmt(so.followers)}</div><span class="${so.followersDelta >= 0 ? 'trend-up' : 'trend-down'}">${so.followersDelta >= 0 ? '+' : ''}${so.followersDelta} this month</span></div>
       <div class="metric"><div class="ml">Posts this month</div><div class="mv">${so.posts} <span class="sub">of ${so.plan}</span></div></div>
@@ -838,10 +1255,13 @@ function viewSite(id, params) {
   return `
   <div class="crumbs"><a href="#sites">Sites</a> › ${esc(s.name)} › View</div>
   <div class="page-head"><h1>${esc(s.name)}</h1>${healthPill(s)}<div class="actions">
+    ${s.status === 'building' ? `<button class="btn" onclick="launchSite(${s.id})">🚀 Mark as launched</button>` : ''}
+    <button class="btn gray" onclick="openTaskForm(${s.id})">＋ Task</button>
     ${s.active && s.url ? `<button class="btn" onclick="checkNow(${s.id})">⟳ Check now</button>` : ''}
     <button class="btn" onclick="toast('Edit','Staff can edit SEO status and notes. Admins can also change the name, URL, owners and the monitoring switch. Contact and fees: Dean, Martey and Arnold only.')">Edit</button></div></div>
   <div class="card"><div class="card-head"><h2>Status</h2></div><div class="card-body"><div class="kv">
     <div><div class="k">Status</div>${badge(s.status)}</div>
+    ${s.status === 'building' ? `<div><div class="k">Planned launch</div>${s.launch ? date(s.launch) : '<span class="sub">Not set</span>'}</div><div class="full sub">Uptime and SSL checks start when the site is marked as launched.</div>` : ''}
     <div><div class="k">Website</div>${s.url ? `<a class="ext" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(host(s.url))}</a>` : '<span class="sub">No website yet</span>'}</div>
     <div><div class="k">Last checked</div>${since(s.checked)}</div>
     <div><div class="k">Response time</div>${ms(s.last_ms)}</div>
@@ -852,6 +1272,8 @@ function viewSite(id, params) {
   </div></div></div>
   <div class="card"><div class="card-head"><div><h2>Needs attention</h2><p>Open items for this client across every team.</p></div></div>
     ${is.length ? is.sort((x, y) => SEV[x.sev] - SEV[y.sev]).map(i => issueRow(i, false)).join('') : '<div class="empty-ok">✓ Nothing open for this client.</div>'}</div>
+  ${(st => `<div class="card"><div class="card-head"><div><h2>Tasks</h2><p>${st.filter(t => t.status !== 'done').length} open for this client.</p></div><button class="btn gray" style="margin-left:auto" onclick="openTaskForm(${s.id})">＋ Add task</button></div>
+    ${st.length ? taskTable(st, false) : '<div class="card-body sub">No tasks for this client yet.</div>'}</div>`)(TASKS.filter(t => t.siteId === s.id))}
   <div class="card"><div class="card-head"><div><h2>Services and team</h2><p>What this client uses us for, and who looks after it. Click a service to switch it on or off.</p></div></div><div class="card-body">
     <div style="display:flex;flex-wrap:wrap;gap:10px">${SVC_KEYS.map(k => has(k)
       ? `<button class="svc svc-${k}" onclick="toggleService(${s.id},'${k}')"><i style="background:${SERVICES[k].color}"></i>${SERVICES[k].label} ✓</button>`
@@ -948,15 +1370,23 @@ function viewEmail(params) {
       const u = byTeam('am')[0], items = allIssues().filter(i => i.owner === u.id).slice(0, 12);
       return [`Your clients this week: ${items.length} things to do`, `
       <h3>Hi ${esc(u.name.split(' ')[0])}, here’s what needs you this week</h3>
-      <p>Items on clients you look after, most urgent first.</p>
+      <p>Items on clients you look after, most urgent first.${(hs => hs.length ? ` <b>Holidays in the next 7 days:</b> ${hs.map(h => `${h.type === 'au' ? 'AU' : 'PH'} ${esc(h.name)} (${h.date.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })})`).join(', ')}.` : '')([...upcomingHolidays(5), ...upcomingAU(5)].filter(h => (h.date - NOW) / DAY < 7).sort((a, b) => a.date - b.date))}</p>
       <table><tr><th>Client</th><th>To do</th><th class="num">Open for</th></tr>${items.map(i => `<tr><td>${esc(i.s.name)}</td><td class="wrap"><b style="color:${i.sev === 'critical' ? '#be123c' : i.sev === 'warning' ? '#b45309' : '#64748b'}">${SEV_LABEL[i.sev]}</b>: ${esc(i.title)}</td><td class="num">${span(i.since)}</td></tr>`).join('')}</table>
       <div style="text-align:center"><a class="mbtn" href="#dashboard">Open my clients</a></div>`, `${u.name} <${u.email}>`];
+    })(),
+    task: (() => {
+      const t = TASKS.find(x => x.status !== 'done' && x.siteId && x.notes), c = sites.find(x => x.id === t.siteId), u = member(t.to);
+      return [`[Task] ${t.title} (${c.name}), due ${dueText(t)}`, `
+      <h3>${esc(member(t.by).name)} assigned you a task</h3>
+      <p style="font-size:16px;color:#18181b"><b>${esc(t.title)}</b></p>
+      <table><tr><td>Client</td><td>${esc(c.name)}</td></tr><tr><td>Due</td><td>${date(t.due)}</td></tr><tr><td>Priority</td><td>${PRI[t.pri]}</td></tr><tr><td>Notes</td><td class="wrap">${esc(t.notes)}</td></tr></table>
+      <div style="text-align:center"><a class="mbtn" href="#tasks">Open the task</a></div>`, `${u.name} <${u.email}>`];
     })(),
   };
   const [subject, body, to] = mails[which];
   return `
   <div class="page-head"><h1>Email previews</h1></div>
-  <div class="tabs">${tab('summary', 'Daily summary (08:00 Manila)')}${tab('down', 'Site down')}${tab('recovered', 'Site recovered')}${tab('ssl', 'SSL expiring')}${tab('todo', 'Weekly to-do (Mon 08:00, per person)')}</div>
+  <div class="tabs">${tab('summary', 'Daily summary (08:00 Manila)')}${tab('down', 'Site down')}${tab('recovered', 'Site recovered')}${tab('ssl', 'SSL expiring')}${tab('task', 'Task assigned')}${tab('todo', 'Weekly to-do (Mon 08:00, per person)')}</div>
   <div class="mail-wrap">
     <div class="mail-meta"><b>From:</b> Website Monitor &lt;monitor@ouragency.com.au&gt; &nbsp; ${to ? `<b>To:</b> ${esc(to)}` : '<b>Bcc:</b> everyone with “Receives alerts” on + ALERT_EMAILS'}<br><b>Subject:</b> ${esc(subject)}</div>
     <div style="text-align:center;margin-bottom:18px"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAAtCAYAAACAnD3TAAAACXBIWXMAAAsTAAALEwEAmpwYAAAE7mlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNy4xLWMwMDAgNzkuN2E3YTIzNiwgMjAyMS8wOC8xMi0wMDoyNToyMCAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHhtbG5zOnhtcE1NPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvbW0vIiB4bWxuczpzdEV2dD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL3NUeXBlL1Jlc291cmNlRXZlbnQjIiB4bWxuczpwaG90b3Nob3A9Imh0dHA6Ly9ucy5hZG9iZS5jb20vcGhvdG9zaG9wLzEuMC8iIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIyLjUgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyNS0xMC0yNFQxMToxMzowMiswNTozMCIgeG1wOk1ldGFkYXRhRGF0ZT0iMjAyNS0xMC0yNFQxMToxMzowMiswNTozMCIgeG1wOk1vZGlmeURhdGU9IjIwMjUtMTAtMjRUMTE6MTM6MDIrMDU6MzAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOmEzMjZjMzlkLTAyOTYtNGU0ZS1hYjNkLTliNTdlNTBlZWEzMyIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDphMzI2YzM5ZC0wMjk2LTRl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" alt="Digital Movement" width="200"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#71717a;margin-top:6px;font-weight:600">Client Website Monitor</div></div>
@@ -972,11 +1402,13 @@ function render() {
   const params = new URLSearchParams(query || '');
   const [view, arg] = path.split('/');
   const app = document.getElementById('app');
-  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'team' ? viewTeam() : view === 'email' ? viewEmail(params) : viewDashboard(params);
-  const active = view === 'site' ? 'sites' : (['sites', 'team', 'email'].includes(view) ? view : 'dashboard');
+  app.innerHTML = view === 'sites' ? viewSites(params) : view === 'site' ? viewSite(arg, params) : view === 'tasks' ? viewTasks() : view === 'calendar' ? viewCalendar() : view === 'team' ? viewTeam() : view === 'email' ? viewEmail(params) : viewDashboard(params);
+  const active = view === 'site' ? 'sites' : (['sites', 'tasks', 'calendar', 'team', 'email'].includes(view) ? view : 'dashboard');
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === active));
   const d = count('down'); document.getElementById('navDown').textContent = d ? `${d} down` : '';
   document.getElementById('navDown').style.display = d ? '' : 'none';
+  const ot = TASKS.filter(t => t.status !== 'done').length, nt = document.getElementById('navTasks');
+  nt.textContent = ot ? `${ot} open` : ''; nt.style.display = ot ? '' : 'none';
 
   if (document.getElementById('q')) {
     const base = view === 'sites' ? 'sites' : 'dashboard';
@@ -1054,6 +1486,8 @@ results.addEventListener('mousedown', e => {
 });
 gq.addEventListener('blur', () => setTimeout(closeSearch, 120));
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('modalRoot').innerHTML) { closeModal(); return; }
+  if (e.key === '/' && document.getElementById('modalRoot').innerHTML) return;
   if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); gq.focus(); }
 });
 // Ready to type the moment the page opens.
